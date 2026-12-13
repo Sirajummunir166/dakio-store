@@ -182,7 +182,10 @@ export default function TrackOrderDirect({ store, slug, code }) {
           </>
         )}
 
-        <p style={{ textAlign: 'center', fontSize: 11, color: '#d1d5db', marginTop: 8 }}>Powered by <strong style={{ color: '#9ca3af' }}>Dakio</strong></p>
+        {/* A premium store's page shows no Dakio badge (API: branding false). */}
+        {data?.branding !== false && (
+          <p style={{ textAlign: 'center', fontSize: 11, color: '#d1d5db', marginTop: 8 }}>Powered by <strong style={{ color: '#9ca3af' }}>Dakio</strong></p>
+        )}
       </div>
     </div>
   )
