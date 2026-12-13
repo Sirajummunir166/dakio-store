@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sx } from '../theme';
 import { siteText } from '../siteText';
-import { priceWords, durationWords } from '../servicesText';
+import { priceWords, shortPriceWords, optionWords, optionsOf, durationWords } from '../servicesText';
 import { dayWords, timeWords, dhakaToday, nextDate } from './bookingText';
 
 // Booking on the store's own site (DAKIO_SERVICES_WEBSITE_PLAN.md W2): pick a
@@ -126,7 +126,15 @@ export default function BookingFlow({ ctx, c, s, initialService = null, only = n
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <div style={{ minWidth: 0 }}>
               <div style={sx(s.headFont + 'font-size:17px; line-height:1.3;')}>{svc.name}</div>
-              <div style={sx(muted + 'margin-top:3px;')}>{[priceWords(svc, tx), durationWords(svc.durationMin, tx)].filter(Boolean).join(' · ')}</div>
+              {optionsOf(svc).length > 1 ? (
+                // Several ways to pay: one to a line, not one long "or" sentence.
+                <div style={sx(muted + 'margin-top:4px; display:flex; flex-direction:column; gap:2px;')}>
+                  {optionsOf(svc).map((o, k) => <div key={k}>{optionWords(o, tx)}</div>)}
+                  {durationWords(svc.durationMin, tx) ? <div>{durationWords(svc.durationMin, tx)}</div> : null}
+                </div>
+              ) : (
+                <div style={sx(muted + 'margin-top:3px;')}>{[priceWords(svc, tx), durationWords(svc.durationMin, tx)].filter(Boolean).join(' · ')}</div>
+              )}
             </div>
             {services.length > 1 ? <button type="button" onClick={stop(() => { setSvc(null); setSlots(null); setDay(null); setTime(null); })} style={sx('background:none; border:none; padding:6px 0; color:' + c.fg + '; font-family:' + F.b + '; font-size:13px; font-weight:700; text-decoration:underline; cursor:pointer;')}>{tx('book.change')}</button> : null}
           </div>
@@ -135,8 +143,9 @@ export default function BookingFlow({ ctx, c, s, initialService = null, only = n
             {services.map((sv, i) => (
               <div key={sv.id} data-book-service={sv.slug} onClick={stop(() => setSvc(sv))} role="button" tabIndex={0}
                 style={sx('display:flex; justify-content:space-between; gap:12px; padding:13px 0; cursor:pointer; font-family:' + F.b + ';' + (i ? ' border-top:1px solid ' + c.line + ';' : ''))}>
-                <span style={{ fontSize: 15, fontWeight: 600 }}>{sv.name}</span>
-                <span style={sx(muted + 'white-space:nowrap;')}>{priceWords(sv, tx)}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>{sv.name}</span>
+                {/* Short, and free to wrap: it never runs past the box (owner 2026-12-13). */}
+                <span style={sx(muted + 'flex:0 1 auto; max-width:60%; text-align:right; overflow-wrap:anywhere;')}>{shortPriceWords(sv, tx)}</span>
               </div>
             ))}
           </div>
