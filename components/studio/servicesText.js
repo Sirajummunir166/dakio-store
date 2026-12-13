@@ -35,6 +35,22 @@ export function priceWords(s, tx) {
   return optionsOf(s).map((o) => optionWords(o, tx)).join(tx('svc.or'));
 }
 
+/**
+ * A service's price in one short line, for a list where it sits beside the
+ * name (the booking page's service pick, owner 2026-12-13: several ways to
+ * pay joined with "or" ran off the page). One way to pay reads as it is; more
+ * than one reads "from" the first priced one, with no plan label or setup
+ * fee: "from ৳2,990 a month". The full line (priceWords) shows once picked.
+ */
+export function shortPriceWords(s, tx) {
+  const list = optionsOf(s);
+  if (list.length < 2) return priceWords(s, tx);
+  const o = list.find((x) => x && x.priceType !== 'quote' && x.price != null);
+  if (!o) return tx('svc.onQuote');
+  const words = optionWords({ ...o, label: null, setupFee: null }, tx);
+  return o.priceType === 'from' ? words : tx('svc.from', { price: words });
+}
+
 /** What the client gets (services page cut 3): "12 × posts a month". */
 export function includeWords(x, tx) {
   if (!x || !x.what) return '';

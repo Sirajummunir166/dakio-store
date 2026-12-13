@@ -59,3 +59,24 @@ test('ways to pay with their period, in English and Bangla, no dash (services pa
   assert.equal(priceWords({ priceType: 'range', price: 2000, priceMax: 5000 }, siteText('en')), '৳2,000 to ৳5,000');
   assert.equal(includeWords({ what: 'posts', qty: 12, per: 'month' }, siteText('en')), '12 × posts a month');
 });
+
+test('shortPriceWords: one way to pay as it is, several as "from" the first priced one', async () => {
+  const { shortPriceWords, priceWords } = await import('./servicesText.js');
+  const { siteText } = await import('./siteText.js');
+  const tx = siteText('en');
+  const one = { price: 1500, priceType: 'fixed' };
+  assert.equal(shortPriceWords(one, tx), priceWords(one, tx));
+  const plans = { options: [
+    { label: 'Growth', price: 2990, priceType: 'fixed', billEvery: 'month', setupFee: 500 },
+    { label: 'Growth', price: 23880, priceType: 'fixed', billEvery: 'year' },
+    { label: 'Business', price: 6990, priceType: 'fixed', billEvery: 'month' },
+  ] };
+  const short = shortPriceWords(plans, tx);
+  assert.equal(short, 'from ৳2,990 a month');
+  assert.ok(short.length < priceWords(plans, tx).length / 3, 'much shorter than every option joined');
+  // The first priced option, past one on quote; all on quote reads on quote.
+  assert.equal(shortPriceWords({ options: [{ priceType: 'quote' }, { price: 800, priceType: 'fixed', billEvery: 'month' }] }, tx), 'from ৳800 a month');
+  assert.equal(shortPriceWords({ options: [{ priceType: 'quote' }, { priceType: 'quote' }] }, tx), tx('svc.onQuote'));
+  // Bangla reads in Bangla.
+  assert.match(shortPriceWords(plans, siteText('bn')), /থেকে/);
+});
