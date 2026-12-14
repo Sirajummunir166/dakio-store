@@ -17,8 +17,11 @@
 //     the max, the whole photo contained and centred, the side bars filled
 //     with a soft blurred copy of the same photo;
 //   • shorter than FIT_TEXT_MIN (desk 360 / phone 300) → still the photo's
-//     exact shape, and the text moves BELOW the photo, on the section's
-//     background in its normal colours.
+//     exact shape, the text still ON the photo, drawn smaller: its sizes
+//     follow the banner's height (container query units), so it fits a
+//     short phone banner the way it fits the computer one. (Before
+//     2026-12-15 it moved under the photo; the owner wants the same look on
+//     every screen, only smaller.)
 // Which of the three is decided by the drawn width alone (a CSS container
 // query, heroFitCss), the same way in the builder and on the live site.
 // Phone vs computer is the site's `mob` flag: on the live site
@@ -30,7 +33,7 @@ import { clampHeroHeight, heroHeightRange } from './heroHeight.js';
 // to a 1:10 tall photo.
 export const HERO_AR = { min: 0.1, max: 10 };
 
-// Below this banner height (px) the text no longer sits on the photo.
+// Below this banner height (px) the text on the photo is drawn smaller.
 export const FIT_TEXT_MIN = { desk: 360, mob: 300 };
 
 // The builder canvas widths (dakio-merchant CanvasFrame: phone frame 412 - 2×9
@@ -64,8 +67,8 @@ export function fitOn(props) {
   return !!props && props.fit === true;
 }
 
-// The banner at one width: 'overlay' (text on the photo), 'below' (text under
-// the photo) or 'cap' (capped at the max, photo contained). h = the photo
+// The banner at one width: 'overlay' (text on the photo), 'small' (text on
+// the photo, drawn smaller) or 'cap' (capped at the max, photo contained). h = the photo
 // area's height in px (rounded). Mirrors the CSS heroFitCss writes.
 export function heroFitLayout(ar, width, mob) {
   const r = cleanAr(ar);
@@ -73,7 +76,7 @@ export function heroFitLayout(ar, width, mob) {
   const range = heroHeightRange(mob);
   const raw = width / r;
   if (raw > range.max) return { mode: 'cap', h: range.max, raw };
-  if (raw < textMin(mob)) return { mode: 'below', h: Math.round(raw), raw };
+  if (raw < textMin(mob)) return { mode: 'small', h: Math.round(raw), raw };
   return { mode: 'overlay', h: Math.round(raw), raw };
 }
 
@@ -81,8 +84,8 @@ function textMin(mob) {
   return mob ? FIT_TEXT_MIN.mob : FIT_TEXT_MIN.desk;
 }
 
-// The width under which the text moves below the photo (px, 2 decimals).
-export function belowUnder(ar, mob) {
+// The width under which the text on the photo is drawn smaller (px, 2 decimals).
+export function smallUnder(ar, mob) {
   const r = cleanAr(ar);
   return r == null ? 0 : Math.round(textMin(mob) * r * 100) / 100;
 }
@@ -99,19 +102,25 @@ export function fitScope(id) {
   return 'hf-' + String(id || 'x').replace(/[^a-zA-Z0-9_-]/g, '_');
 }
 
-// The scoped CSS for one fit-mode hero: below `belowUnder` px wide the text
-// block drops under the photo (grid row 2) in the section's own colours, and
-// the scrim goes. `cols` = the section's colours (fg, sub, eyebrow, acc, btnBg, btnFg).
-export function heroFitCss(scope, ar, mob, cols, padX) {
-  const w = belowUnder(ar, mob);
+// The scoped CSS for one fit-mode hero: under `smallUnder` px wide the banner
+// is short, so the text on the photo shrinks with it. Every size is a share of
+// the banner's height (1% of it = (1 ÷ ratio) cqw), never above the normal
+// size and never below a readable floor; the badge and the trust row step
+// aside. o = { padX, headPx (the headline's normal size) }.
+export function heroFitCss(scope, ar, mob, o) {
+  const w = smallUnder(ar, mob);
   if (!w) return '';
-  const c = cols || {};
+  const r = cleanAr(ar);
+  const { padX = 20, headPx = mob ? 36 : 58 } = o || {};
+  const u = (n) => Math.round((n / r) * 1000) / 1000 + 'cqw';
   const s = '.' + scope;
   return '@container (width < ' + w + 'px){'
-    // !important: these beat the text block's inline (on-the-photo) placement.
-    + s + ' .hf-t{grid-area:2/1!important;align-self:start!important;padding:' + (mob ? 26 : 34) + 'px ' + padX + 'px ' + (mob ? 34 : 48) + 'px!important;'
-    + '--hf-fg:' + c.fg + ';--hf-eb:' + c.eyebrow + ';--hf-sub:' + c.sub + ';--hf-acc:' + c.acc + ';'
-    + '--hf-btn-bg:' + c.btnBg + ';--hf-btn-fg:' + c.btnFg + ';--hf-c2:' + c.sub + ';--hf-c2fg:' + c.fg + ';}'
-    + s + ' .hf-scrim{display:none;}'
+    // !important: beats the text block's inline padding.
+    + s + ' .hf-t{padding:clamp(8px,' + u(5) + ',24px) ' + padX + 'px clamp(14px,' + u(12) + ',' + (mob ? 36 : 56) + 'px)!important;'
+    + '--hf-hs:clamp(15px,' + u(11) + ',' + headPx + 'px);--hf-lh:1.08;--hf-hm:clamp(2px,' + u(2) + ',12px);'
+    + '--hf-es:10px;--hf-el:1.4px;--hf-rm:clamp(8px,' + u(5) + ',20px);'
+    + '--hf-bp:' + (mob ? '8px 16px' : '10px 20px') + ';--hf-cp:' + (mob ? '7px 14px' : '9px 18px') + ';--hf-bs:12.5px;}'
+    + s + ' .hf-x{display:none;}'
+    + s + ' .hf-scrim{background:linear-gradient(to top, rgba(12,13,9,0.78), rgba(12,13,9,0.12) 80%)!important;}'
     + '}';
 }

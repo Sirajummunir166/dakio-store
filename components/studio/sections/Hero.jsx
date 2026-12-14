@@ -123,12 +123,13 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
     ? 'display:inline-flex; align-items:center; padding:' + (mob ? '12px 22px' : '14px 28px') + '; border-radius:' + C.btn + '; background:rgba(255,255,255,0.96); color:#17180F; font-family:' + F.b + '; font-weight:600; font-size:' + (mob ? 13.5 : 14.5) + 'px; cursor:pointer;'
     : baseBtn;
   const cta2Bleed = 'display:inline-flex; align-items:center; padding:' + (mob ? '11px 20px' : '13px 26px') + '; border-radius:' + C.btn + '; border:1.5px solid rgba(255,255,255,0.65); color:#FFFFFF; font-family:' + F.b + '; font-weight:600; font-size:' + (mob ? 13 : 14) + 'px; cursor:pointer;';
-  // Fit mode's text: white on the photo by default; the CSS variables switch
-  // it to the section's own colours when it moves below the photo (heroFit.js).
-  const fitEyebrow = 'font-family:' + F.b + '; font-size:11.5px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--hf-eb, rgba(255,255,255,0.8));';
-  const fitHead = headFont + 'font-size:' + hz(mob ? 36 : 58) + 'px; line-height:1.04; margin-top:12px; color:var(--hf-fg, #FFFFFF); overflow-wrap:break-word;';
-  const fitBtn = 'display:inline-flex; align-items:center; padding:' + (mob ? '12px 22px' : '14px 28px') + '; border-radius:' + C.btn + '; background:var(--hf-btn-bg, rgba(255,255,255,0.96)); color:var(--hf-btn-fg, #17180F); font-family:' + F.b + '; font-weight:600; font-size:' + (mob ? 13.5 : 14.5) + 'px; cursor:pointer;';
-  const fitCta2 = 'display:inline-flex; align-items:center; padding:' + (mob ? '11px 20px' : '13px 26px') + '; border-radius:' + C.btn + '; border:1.5px solid var(--hf-c2, rgba(255,255,255,0.65)); color:var(--hf-c2fg, #FFFFFF); font-family:' + F.b + '; font-weight:600; font-size:' + (mob ? 13 : 14) + 'px; cursor:pointer;';
+  // Fit mode's text: white on the photo, always. On a short banner the CSS
+  // variables (heroFit.js heroFitCss) draw it smaller, sized to the banner.
+  const fitHeadPx = hz(mob ? 36 : 58);
+  const fitEyebrow = 'font-family:' + F.b + '; font-size:var(--hf-es, 11.5px); font-weight:800; letter-spacing:var(--hf-el, 2px); text-transform:uppercase; color:rgba(255,255,255,0.8);';
+  const fitHead = headFont + 'font-size:var(--hf-hs, ' + fitHeadPx + 'px); line-height:var(--hf-lh, 1.04); margin-top:var(--hf-hm, 12px); color:#FFFFFF; overflow-wrap:break-word;';
+  const fitBtn = 'display:inline-flex; align-items:center; padding:var(--hf-bp, ' + (mob ? '12px 22px' : '14px 28px') + '); border-radius:' + C.btn + '; background:rgba(255,255,255,0.96); color:#17180F; font-family:' + F.b + '; font-weight:600; font-size:var(--hf-bs, ' + (mob ? 13.5 : 14.5) + 'px); cursor:pointer;';
+  const fitCta2 = 'display:inline-flex; align-items:center; padding:var(--hf-cp, ' + (mob ? '11px 20px' : '13px 26px') + '); border-radius:' + C.btn + '; border:1.5px solid rgba(255,255,255,0.65); color:#FFFFFF; font-family:' + F.b + '; font-weight:600; font-size:var(--hf-bs, ' + (mob ? 13 : 14) + 'px); cursor:pointer;';
   const minHead = headFont + 'font-size:' + hz(mob ? 40 : 68) + 'px; line-height:1.03; margin-top:14px; overflow-wrap:break-word;';
   const minSub = 'font-family:' + F.b + '; font-size:' + (mob ? 14.5 : 17) + 'px; line-height:1.6; color:' + c.sub + '; margin-top:18px; max-width:520px; margin-left:auto; margin-right:auto; white-space:pre-wrap;';
 
@@ -161,19 +162,17 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
       {bleed && fitDraw && (() => {
         // Match image shape (heroFit.js). The section is a size container;
         // the grid's row 1 is the photo area: the sizer gives it the photo's
-        // exact shape (capped at the device max), the text sits on it, or
-        // under it (row 2) when the banner would be too short — chosen by the
-        // drawn width alone, so the builder and the live site agree.
+        // exact shape (capped at the device max) and the text sits on it,
+        // drawn smaller when the banner is short (chosen by the drawn width
+        // alone, so the builder and the live site agree).
         const range = heroHeightRange(mob);
         const scope = fitScope(slide && slide.k ? sec.id + '-' + slide.k : sec.id);
-        const css = draft != null ? '' : heroFitCss(scope, ar, mob, { fg: c.fg, sub: c.sub, eyebrow: accCol, acc: accCol, btnBg: base.B.bg, btnFg: base.B.fg }, padX);
+        const css = draft != null ? '' : heroFitCss(scope, ar, mob, { padX, headPx: fitHeadPx });
         return (
           <div className={'hf ' + scope} data-hero-fit="" onClick={bareLink} style={{ containerType: 'inline-size', position: 'relative', ...(bareLink ? { cursor: 'pointer' } : {}), ...(slide ? { height: '100%' } : {}) }}>
             {css ? <style>{css}</style> : null}
-            {/* In a slider every slide fills the slider's height: a slide with its
-                words under the photo sets it, and a slide without words grows its
-                photo area (the photo shown whole, soft blurred fill) instead of
-                leaving an empty band. */}
+            {/* In a slider every slide fills the slider's height (its tallest
+                photo); a shorter photo shows whole with a soft blurred fill. */}
             <div className="hf-g" style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', background: c.bg, ...(slide ? { height: '100%' } : {}) }}>
               <div ref={mediaRef} className="hf-m" style={{ gridArea: '1 / 1', position: 'relative', overflow: 'hidden', minWidth: 0 }}>
                 <div style={{ position: 'absolute', inset: 0 }}>
@@ -185,18 +184,18 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
               <div className="hf-s" aria-hidden="true" style={{ gridArea: '1 / 1', alignSelf: 'start', width: '100%', ...(draft != null ? { height: draft + 'px' } : { aspectRatio: String(ar), maxHeight: range.max + 'px' }), visibility: 'hidden', pointerEvents: 'none' }} />
               {!bare && <div className="hf-t" style={{ gridArea: '1 / 1', alignSelf: 'end', position: 'relative', zIndex: 2, padding: '24px ' + padX + 'px ' + (mob ? 36 : 56) + 'px', boxSizing: 'border-box', minWidth: 0, pointerEvents: 'none' }}>
                 <div style={{ maxWidth: 640, pointerEvents: 'auto' }}>
-                  {showTxt && <BadgeChip sec={sec} ctx={ctx} base={base} />}
+                  {showTxt && <div className="hf-x"><BadgeChip sec={sec} ctx={ctx} base={base} /></div>}
                   {showTxt && <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={fitEyebrow} preview={preview} />}
                   {showTxt && <Editable secId={sec.id} k={K('head')} value={p.head} style={fitHead} preview={preview} />}
                   {showBtn && (
-                    <div style={ctaRow(showTxt ? 20 : 0)}>
+                    <div style={ctaRow(showTxt ? 'var(--hf-rm, 20px)' : 0)}>
                       <div style={sx(fitBtn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
                         <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
                       </div>
                       <Cta2Btn sec={sec} ctx={ctx} base={base} style={fitCta2} />
                     </div>
                   )}
-                  {showTxt && <TrustRow sec={sec} ctx={ctx} base={{ ...base, c: { ...c, sub: 'var(--hf-sub, rgba(255,255,255,0.85))' }, accCol: 'var(--hf-acc, rgba(255,255,255,0.9))' }} />}
+                  {showTxt && <div className="hf-x"><TrustRow sec={sec} ctx={ctx} base={{ ...base, c: { ...c, sub: 'rgba(255,255,255,0.85)' }, accCol: 'rgba(255,255,255,0.9)' }} /></div>}
                 </div>
               </div>}
             </div>

@@ -1,5 +1,5 @@
 // "Match image shape" for the full-bleed hero: the default rule, the ratio
-// helpers, the three layouts (overlay / text below / capped) and the Hero
+// helpers, the three layouts (overlay / smaller text on the photo / capped) and the Hero
 // section drawing the SAME banner in the builder and on the live site. The
 // section is JSX, so it is bundled with esbuild (it ships with Next); without
 // it the render part is skipped rather than failed.
@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   HERO_AR, FIT_TEXT_MIN, HERO_REF_W, cleanAr, ratioOf, sameAr, fitOn,
-  heroFitLayout, belowUnder, manualFromFit, fitScope, heroFitCss,
+  heroFitLayout, smallUnder, manualFromFit, fitScope, heroFitCss,
 } from './heroFit.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -54,22 +54,22 @@ test('in range: the exact photo shape, text on the photo', () => {
   assert.equal(heroFitLayout(1, 390, true).mode, 'overlay'); // 390px on a phone
 });
 
-test('too short: the photo keeps its shape and the text moves below', () => {
-  // 3:1 on a 390px phone → 130px: below (threshold 300 on phones)
-  assert.deepEqual(heroFitLayout(3, 390, true), { mode: 'below', h: 130, raw: 130 });
+test('too short: the photo keeps its shape and the text stays on it, smaller', () => {
+  // 3:1 on a 390px phone → 130px: small (threshold 300 on phones)
+  assert.deepEqual(heroFitLayout(3, 390, true), { mode: 'small', h: 130, raw: 130 });
   // 16:9 on a phone → 219px
   assert.equal(heroFitLayout(16 / 9, 390, true).h, 219);
-  assert.equal(heroFitLayout(16 / 9, 390, true).mode, 'below');
+  assert.equal(heroFitLayout(16 / 9, 390, true).mode, 'small');
   // 8:1 on a computer: a thin strip, still the whole photo
-  assert.deepEqual(heroFitLayout(8, 1440, false), { mode: 'below', h: 180, raw: 180 });
+  assert.deepEqual(heroFitLayout(8, 1440, false), { mode: 'small', h: 180, raw: 180 });
   // The width the switch happens at: threshold × ratio
   assert.equal(FIT_TEXT_MIN.desk, 360);
   assert.equal(FIT_TEXT_MIN.mob, 300);
-  assert.equal(belowUnder(3, false), 1080);
-  assert.equal(belowUnder(3, true), 900);
-  assert.equal(heroFitLayout(3, 1079, false).mode, 'below');
+  assert.equal(smallUnder(3, false), 1080);
+  assert.equal(smallUnder(3, true), 900);
+  assert.equal(heroFitLayout(3, 1079, false).mode, 'small');
   assert.equal(heroFitLayout(3, 1080, false).mode, 'overlay');
-  assert.equal(belowUnder(undefined, true), 0);
+  assert.equal(smallUnder(undefined, true), 0);
 });
 
 test('too tall: capped at the device max (the photo is contained)', () => {
@@ -96,15 +96,17 @@ test('turning fit off starts the manual height from what the banner showed', () 
   assert.equal(manualFromFit(0.8, 1162, false), 1000);
 });
 
-test('the scoped CSS moves the text below under the ratio width', () => {
+test('the scoped CSS draws the text smaller on a short banner, still on the photo', () => {
   assert.equal(fitScope('s1'), 'hf-s1');
   assert.equal(fitScope('a b"c'), 'hf-a_b_c');
-  const css = heroFitCss('hf-s1', 3, true, { fg: '#111', sub: '#555', eyebrow: '#a00', acc: '#a00', btnBg: '#000', btnFg: '#fff' }, 20);
-  assert.match(css, /^@container \(width < 900px\)\{/);
-  assert.match(css, /\.hf-s1 \.hf-t\{grid-area:2\/1!important;align-self:start!important;padding:26px 20px 34px!important;/);
-  assert.match(css, /--hf-fg:#111;/);
-  assert.match(css, /--hf-btn-bg:#000;--hf-btn-fg:#fff;/);
-  assert.match(css, /\.hf-s1 \.hf-scrim\{display:none;\}/);
+  const css = heroFitCss('hf-s1', 2, true, { padX: 20, headPx: 36 });
+  assert.match(css, /^@container \(width < 600px\)\{/);
+  // Sizes are shares of the banner's height: 1% of it = (1 ÷ 2) cqw.
+  assert.match(css, /\.hf-s1 \.hf-t\{padding:clamp\(8px,2\.5cqw,24px\) 20px clamp\(14px,6cqw,36px\)!important;/);
+  assert.match(css, /--hf-hs:clamp\(15px,5\.5cqw,36px\);/);
+  assert.match(css, /\.hf-s1 \.hf-x\{display:none;\}/);
+  assert.doesNotMatch(css, /grid-area|display:none;\}\.hf-s1 \.hf-scrim\{display:none/);
+  assert.doesNotMatch(css, /\.hf-scrim\{display:none/);
 });
 
 test('Hero (bleed): fit draws the same banner in the builder and on the live site', { skip: esbuild ? false : 'esbuild is not installed' }, async () => {
@@ -155,7 +157,7 @@ test('Hero (bleed): fit draws the same banner in the builder and on the live sit
         assert.match(live.sizer, new RegExp('aspect-ratio:' + ar + ';max-height:' + (mob ? 800 : 1000) + 'px'));
         assert.match(live.photo, /object-fit:contain/);
         assert.equal(live.backdrop, true);
-        assert.match(live.css, new RegExp('width < ' + belowUnder(ar, mob) + 'px'));
+        assert.match(live.css, new RegExp('width < ' + smallUnder(ar, mob) + 'px'));
         assert.match(live.container, /container-type:inline-size/);
         assert.match(live.text, /grid-area:1 \/ 1;align-self:end/);
       }
@@ -179,10 +181,11 @@ test('Hero (bleed): fit draws the same banner in the builder and on the live sit
     assert.match(draw({ fit: true, ar: 3 }, { mode: 'edit' }), /turns off Match image shape/);
     assert.match(draw({ ar: 3 }, { mode: 'edit' }), /double-click to reset/);
 
-    // Text colours: white on the photo, the section's colours below it (CSS vars).
+    // The text stays white on the photo on a short phone banner, sized by CSS vars.
     const html = draw({ fit: true, ar: 3 }, { mob: true });
-    assert.match(html, /color:var\(--hf-fg, #FFFFFF\)/);
-    assert.match(html, /--hf-fg:/);
+    assert.match(html, /font-size:var\(--hf-hs, \d+px\)/);
+    assert.match(html, /--hf-hs:clamp\(15px,3\.667cqw,\d+px\)/);
+    assert.doesNotMatch(html, /grid-area:2\/1/);
 
     // Other layouts are untouched.
     assert.doesNotMatch(draw({ fit: true, ar: 3 }, { v: 'split' }), /data-hero-fit/);
