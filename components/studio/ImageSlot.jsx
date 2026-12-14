@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { send } from './bridge';
 import { canvasCopy } from './canvasCopy';
 import { optImg, optSrcSet } from './imageDelivery';
+import { zoomOutLayout } from './cropLayout.js';
 
 // Shared image-slot context: crops (slotId → {x,y,z}) applied everywhere the
 // slot renders, plus the crop-editor wiring (canvas edit mode only).
@@ -25,6 +26,14 @@ export function cropStyle(crop, fit) {
     objectPosition: x + '% ' + y + '%',
     ...(z !== 1 ? { transform: 'scale(' + z + ')', transformOrigin: x + '% ' + y + '%' } : {}),
   };
+}
+
+// The photo's style: under 100% the whole photo, sized and placed in the
+// frame; otherwise object-fit + scale (cropStyle).
+export function photoStyle(crop, fit, nat, box) {
+  const lay = zoomOutLayout(crop, fit, nat, box);
+  if (!lay) return cropStyle(crop, fit);
+  return { position: 'absolute', display: 'block', maxWidth: 'none', width: lay.w + '%', height: lay.h + '%', left: lay.left + '%', top: lay.top + '%' };
 }
 
 // 'w/h' → numeric ratio, e.g. '4/5' → 0.8. Powers the size-guide badge and the
@@ -63,7 +72,25 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
   const [nat, setNat] = useState(null);
   const dragRef = useRef(null);
 
+  const imgRef = useRef(null);
+  const [box, setBox] = useState(null);
+
   useEffect(() => { setNat(null); }, [src]);
+  // A photo that loaded before React hydrated never fires onLoad: read it here.
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth) setNat({ w: el.naturalWidth, h: el.naturalHeight });
+  }, [src]);
+  // The frame's size, for a zoom under 100% (zoomOutLayout).
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const read = () => setBox((b) => (b && b.w === el.clientWidth && b.h === el.clientHeight ? b : { w: el.clientWidth, h: el.clientHeight }));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const targetRatio = ratioNum(aspect);
   const mismatch = !preview && fit === 'cover' && !!targetRatio && !!nat && !crop
@@ -124,10 +151,15 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
       const r = boxRef.current.getBoundingClientRect();
       // Zoomed out, a drag moves the photo at the pointer's pace, not faster.
       const z = Math.max(1, d0.d.z || 1);
+      // Where the photo is smaller than the frame it follows the pointer;
+      // where it is bigger, the frame moves over it (object-position).
+      const lay = zoomOutLayout(d0.d, fit, nat, { w: r.width, h: r.height });
+      const sx = lay && lay.w < 100 ? 1 : -1;
+      const sy = lay && lay.h < 100 ? 1 : -1;
       setDraft({
         ...d0.d,
-        x: clamp(d0.d.x - ((ev.clientX - d0.x) / Math.max(1, r.width)) * (120 / z), 0, 100),
-        y: clamp(d0.d.y - ((ev.clientY - d0.y) / Math.max(1, r.height)) * (120 / z), 0, 100),
+        x: clamp(d0.d.x + sx * ((ev.clientX - d0.x) / Math.max(1, r.width)) * (120 / z), 0, 100),
+        y: clamp(d0.d.y + sy * ((ev.clientY - d0.y) / Math.max(1, r.height)) * (120 / z), 0, 100),
       });
     };
     const up = () => {
@@ -180,7 +212,8 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
           loading={img.seo && img.lazy && !priority ? 'lazy' : undefined}
           fetchPriority={img.seo && priority ? 'high' : undefined}
           decoding="async"
-          alt="" draggable={false} onLoad={(e) => setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })} style={cropStyle(active, fit)} />
+          ref={imgRef}
+          alt="" draggable={false} onLoad={(e) => setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })} style={photoStyle(active, fit, nat, box)} />
       ) : preview ? (
         // Live store / preview: an empty slot is a quiet block — the builder's
         // "Hero image — your best product shot" guidance never reaches shoppers (SST-46).
