@@ -42,6 +42,9 @@ const BN = {
   // full-bleed hero height handle
   'Banner height': 'ব্যানারের উচ্চতা',
   'Drag to change the banner height · double-click to reset': 'টেনে ব্যানারের উচ্চতা বদলান · আগের মাপে ফেরাতে ডাবল-ক্লিক',
+  // "Match image shape" (heroFit.js)
+  'Drag to set your own banner height (turns off Match image shape)': 'টেনে নিজের মতো উচ্চতা দিন (ছবির মাপ অনুযায়ী ব্যানার বন্ধ হবে)',
+  "The banner takes your photo's shape, so the whole photo shows. Any size works.": 'ব্যানার আপনার ছবির মাপ নেয়, তাই পুরো ছবিটা দেখা যায়। যেকোনো মাপের ছবি চলবে।',
 };
 
 // The full-bleed hero's guide carries its height (mobile / desktop).

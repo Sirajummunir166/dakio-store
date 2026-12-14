@@ -4,6 +4,8 @@
 //   ready | editStart | prop {id,key,val} | brand {val} | sel {id} | act {a,id}
 //   lib {at} | navMenus {label?} | goPage {id} | img {slotId,dataUrl} | imgDel {slotId} | height {px}
 //   secOffset {id,top} | undo | redo
+//   props {id,vals} (several props of one section in one write) | heroManual {id}
+//   (the hero's handle turned "Match image shape" off: toast) | heroBox {id,w,h,mob}
 // Parent → child: state {doc,curPage,device,preview,sel,building} | scrollToSec {id}
 
 const MARK = 'dakio-studio';
