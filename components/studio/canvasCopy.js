@@ -39,6 +39,9 @@ const BN = {
   'Zoom in': 'বড় করুন',
   'Back to 100%': '১০০%-এ ফেরান',
   'Remove image': 'ছবি সরান',
+  // full-bleed hero height handle
+  'Banner height': 'ব্যানারের উচ্চতা',
+  'Drag to change the banner height · double-click to reset': 'টেনে ব্যানারের উচ্চতা বদলান · আগের মাপে ফেরাতে ডাবল-ক্লিক',
 };
 
 // The full-bleed hero's guide carries its height (mobile / desktop).
