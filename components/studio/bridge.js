@@ -6,7 +6,8 @@
 //   secOffset {id,top} | undo | redo
 //   props {id,vals} (several props of one section in one write) | heroManual {id}
 //   (the hero's handle turned "Match image shape" off: toast) | heroBox {id,w,h,mob}
-// Parent → child: state {doc,curPage,device,preview,sel,building} | scrollToSec {id}
+//   heroSlide {id,i} (a slider's dot or arrow picked a slide in the builder)
+// Parent → child: state {doc,curPage,device,preview,sel,building,heroSlide} | scrollToSec {id}
 
 const MARK = 'dakio-studio';
 

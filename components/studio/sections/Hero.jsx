@@ -6,20 +6,42 @@ import HeroResize from '../HeroResize';
 import { heroHeight, heroHeightRange } from '../heroHeight';
 import { cleanAr, fitOn, fitScope, heroFitCss, manualFromFit, ratioOf, sameAr, HERO_REF_W } from '../heroFit';
 import { send } from '../bridge';
+import { siteText } from '../siteText';
 import { baseStyles, sx } from '../theme';
 import { BadgeChip, Cta2Btn, TrustRow } from '../blocks';
+import { autoOn, bareBanner, btnsShown, heroSlides, slidePropKey, slideSecs, stepSlide, textShown } from '../heroSlides';
 
 // Hero — split (text + image), bleed (full-bleed image with scrim) or min (centered) variants.
+// With more than one slide (props.slides, heroSlides.js) it is a slider: each
+// slide is drawn by HeroSlide, stacked in one grid cell, one shown at a time.
 export default function Hero({ sec, ctx }) {
+  const slides = heroSlides(sec);
+  if (slides.length < 2) return <HeroSlide sec={sec} ctx={ctx} />;
+  return <HeroSlider sec={sec} ctx={ctx} slides={slides} />;
+}
+
+// One hero (or one slide of a slider). `slide` is absent for a hero with one
+// slide, which then draws exactly as before slides existed (heroLegacy.test.js).
+function HeroSlide({ sec: sec0, ctx, slide }) {
   const { F, C, mob, padX, preview, assets } = ctx;
+  const sec = slide ? { ...sec0, props: slide.props } : sec0;
   const p = sec.props;
+  // Slide 1 is the section itself: it alone stores the photo's ratio and
+  // reports the banner's size; the shown slide alone carries the drag handle.
+  const first = !slide || slide.i === 0;
+  const active = !slide || slide.active;
+  const K = (k) => (slide ? slidePropKey(slide.i, k) : k);
+  const showTxt = textShown(p, sec.v);
+  const showBtn = btnsShown(p, sec.v);
+  const bare = bareBanner(p, sec.v);
+  const bareLink = bare && preview && p.to ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined;
   const base = baseStyles(sec, ctx);
   const { c, headFont, accCol, btn: baseBtn, padCenter, hz, sh, denM } = base;
 
   const split = sec.v === 'split';
   const bleed = sec.v === 'bleed';
   const min = sec.v === 'min';
-  const imgId = 'st-hero-' + sec.id;
+  const imgId = slide ? slide.imgId : 'st-hero-' + sec.id;
 
   // Full-bleed height: saved per device (h / hm, heroHeight.js); while the
   // builder's handle is dragged, `draft` is drawn instead. A draft ends when
@@ -54,12 +76,12 @@ export default function Hero({ sec, ctx }) {
   // the measured one (no undo step of its own). With fit off nothing is
   // written: opening the builder never changes a site. The canvas also
   // reports the drawn size for the Inspector's read-out.
-  const edit = bleed && !ctx.isPublic && !preview;
+  const edit = bleed && !ctx.isPublic && !preview && active;
   const fitAsked = fitOn(p);
   useEffect(() => {
-    if (!bleed || !fitAsked || ctx.isPublic || !src || natAr == null) return;
+    if (!first || !bleed || !fitAsked || ctx.isPublic || !src || natAr == null) return;
     if (!sameAr(p.ar, natAr)) send('prop', { id: sec.id, key: 'ar', val: natAr });
-  }, [bleed, fitAsked, ctx.isPublic, src, natAr, p.ar, sec.id]);
+  }, [first, bleed, fitAsked, ctx.isPublic, src, natAr, p.ar, sec.id]);
   const mediaRef = useRef(null);
   const [boxH, setBoxH] = useState(null);
   useEffect(() => {
@@ -111,19 +133,19 @@ export default function Hero({ sec, ctx }) {
           <div style={sx(heroGrid)}>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 }}>
               <BadgeChip sec={sec} ctx={ctx} base={base} />
-              <Editable secId={sec.id} k="eyebrow" value={p.eyebrow} style={eyebrow} preview={preview} />
-              <Editable secId={sec.id} k="head" value={p.head} style={heroHead} preview={preview} />
-              <Editable secId={sec.id} k="sub" value={p.sub} style={heroSub} multiline preview={preview} />
+              <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={eyebrow} preview={preview} />
+              <Editable secId={sec.id} k={K('head')} value={p.head} style={heroHead} preview={preview} />
+              <Editable secId={sec.id} k={K('sub')} value={p.sub} style={heroSub} multiline preview={preview} />
               <div style={ctaRow(26)}>
                 <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                  <Editable secId={sec.id} k="cta" value={p.cta} style={''} preview={preview} tag="span" />
+                  <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
                 </div>
                 <Cta2Btn sec={sec} ctx={ctx} base={base} />
               </div>
               <TrustRow sec={sec} ctx={ctx} base={base} />
             </div>
             <div style={sx(heroImgWrap)}>
-              <ImageSlot slotId={imgId} assets={assets} fit="cover" placeholder="Hero image — your best product shot" preview={preview} priority sizes={mob ? '100vw' : '50vw'} aspect={mob ? '4/3' : '4/5'} hint={'Portrait, ~1200×1500px (4:5 desktop, 4:3 mobile). Center the subject with margin on all sides.'} />
+              <ImageSlot slotId={imgId} assets={assets} fit="cover" placeholder="Hero image — your best product shot" preview={preview} priority={first} sizes={mob ? '100vw' : '50vw'} aspect={mob ? '4/3' : '4/5'} hint={'Portrait, ~1200×1500px (4:5 desktop, 4:3 mobile). Center the subject with margin on all sides.'} />
             </div>
           </div>
         </div>
@@ -135,57 +157,63 @@ export default function Hero({ sec, ctx }) {
         // under it (row 2) when the banner would be too short — chosen by the
         // drawn width alone, so the builder and the live site agree.
         const range = heroHeightRange(mob);
-        const scope = fitScope(sec.id);
+        const scope = fitScope(slide && slide.k ? sec.id + '-' + slide.k : sec.id);
         const css = draft != null ? '' : heroFitCss(scope, ar, mob, { fg: c.fg, sub: c.sub, eyebrow: accCol, acc: accCol, btnBg: base.B.bg, btnFg: base.B.fg }, padX);
         return (
-          <div className={'hf ' + scope} data-hero-fit="" style={{ containerType: 'inline-size', position: 'relative' }}>
+          <div className={'hf ' + scope} data-hero-fit="" onClick={bareLink} style={{ containerType: 'inline-size', position: 'relative', ...(bareLink ? { cursor: 'pointer' } : {}) }}>
             {css ? <style>{css}</style> : null}
             <div className="hf-g" style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', background: c.bg }}>
               <div ref={mediaRef} className="hf-m" style={{ gridArea: '1 / 1', position: 'relative', overflow: 'hidden', minWidth: 0 }}>
                 <div style={{ position: 'absolute', inset: 0 }}>
-                  <ImageSlot slotId={imgId} assets={assets} fit="contain" backdrop onNat={(w, h) => setNatAr(ratioOf(w, h))} placeholder="Full-bleed hero image" preview={preview} priority hint={'The banner takes your photo\'s shape, so the whole photo shows. Any size works.'} />
+                  <ImageSlot slotId={imgId} assets={assets} fit="contain" backdrop onNat={(w, h) => setNatAr(ratioOf(w, h))} placeholder="Full-bleed hero image" preview={preview} priority={first} hint={'The banner takes your photo\'s shape, so the whole photo shows. Any size works.'} />
                 </div>
-                <div className="hf-scrim" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(12,13,9,0.72), rgba(12,13,9,0.08) 60%)', pointerEvents: 'none' }} />
+                {!bare && <div className="hf-scrim" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(12,13,9,0.72), rgba(12,13,9,0.08) 60%)', pointerEvents: 'none' }} />}
                 {edit && <HeroResize secId={sec.id} imgId={imgId} mob={mob} saved={boxH ?? savedH} draft={draft} setDraft={setDraft} sel={!!ctx.isSel} fitting other={{ key: heroHeightRange(!mob).key, val: manualFromFit(ar, mob ? HERO_REF_W.desk : HERO_REF_W.mob, !mob) }} />}
               </div>
               <div className="hf-s" aria-hidden="true" style={{ gridArea: '1 / 1', alignSelf: 'start', width: '100%', ...(draft != null ? { height: draft + 'px' } : { aspectRatio: String(ar), maxHeight: range.max + 'px' }), visibility: 'hidden', pointerEvents: 'none' }} />
-              <div className="hf-t" style={{ gridArea: '1 / 1', alignSelf: 'end', position: 'relative', zIndex: 2, padding: '24px ' + padX + 'px ' + (mob ? 36 : 56) + 'px', boxSizing: 'border-box', minWidth: 0, pointerEvents: 'none' }}>
+              {!bare && <div className="hf-t" style={{ gridArea: '1 / 1', alignSelf: 'end', position: 'relative', zIndex: 2, padding: '24px ' + padX + 'px ' + (mob ? 36 : 56) + 'px', boxSizing: 'border-box', minWidth: 0, pointerEvents: 'none' }}>
                 <div style={{ maxWidth: 640, pointerEvents: 'auto' }}>
-                  <BadgeChip sec={sec} ctx={ctx} base={base} />
-                  <Editable secId={sec.id} k="eyebrow" value={p.eyebrow} style={fitEyebrow} preview={preview} />
-                  <Editable secId={sec.id} k="head" value={p.head} style={fitHead} preview={preview} />
-                  <div style={ctaRow(20)}>
-                    <div style={sx(fitBtn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                      <Editable secId={sec.id} k="cta" value={p.cta} style={''} preview={preview} tag="span" />
+                  {showTxt && <BadgeChip sec={sec} ctx={ctx} base={base} />}
+                  {showTxt && <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={fitEyebrow} preview={preview} />}
+                  {showTxt && <Editable secId={sec.id} k={K('head')} value={p.head} style={fitHead} preview={preview} />}
+                  {showBtn && (
+                    <div style={ctaRow(showTxt ? 20 : 0)}>
+                      <div style={sx(fitBtn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
+                        <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                      </div>
+                      <Cta2Btn sec={sec} ctx={ctx} base={base} style={fitCta2} />
                     </div>
-                    <Cta2Btn sec={sec} ctx={ctx} base={base} style={fitCta2} />
-                  </div>
-                  <TrustRow sec={sec} ctx={ctx} base={{ ...base, c: { ...c, sub: 'var(--hf-sub, rgba(255,255,255,0.85))' }, accCol: 'var(--hf-acc, rgba(255,255,255,0.9))' }} />
+                  )}
+                  {showTxt && <TrustRow sec={sec} ctx={ctx} base={{ ...base, c: { ...c, sub: 'var(--hf-sub, rgba(255,255,255,0.85))' }, accCol: 'var(--hf-acc, rgba(255,255,255,0.9))' }} />}
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         );
       })()}
       {bleed && !fitDraw && (
-        <div ref={mediaRef} style={sx(bleedWrap)}>
+        <div ref={mediaRef} style={sx(bleedWrap + (bareLink ? 'cursor:pointer;' : ''))} onClick={bareLink}>
           <div style={{ position: 'absolute', inset: 0 }}>
-            <ImageSlot slotId={imgId} assets={assets} fit="cover" onNat={(w, h) => setNatAr(ratioOf(w, h))} placeholder="Full-bleed hero image" preview={preview} priority hint={fitAsked ? 'The banner takes your photo\'s shape, so the whole photo shows. Any size works.' : 'Wide landscape, at least 1800px wide, ~' + bleedH + 'px tall. Center the subject — very wide screens crop the sides.'} />
+            <ImageSlot slotId={imgId} assets={assets} fit="cover" onNat={(w, h) => setNatAr(ratioOf(w, h))} placeholder="Full-bleed hero image" preview={preview} priority={first} hint={fitAsked ? 'The banner takes your photo\'s shape, so the whole photo shows. Any size works.' : 'Wide landscape, at least 1800px wide, ~' + bleedH + 'px tall. Center the subject — very wide screens crop the sides.'} />
           </div>
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(12,13,9,0.72), rgba(12,13,9,0.08) 60%)', pointerEvents: 'none' }} />
-          <div style={sx(bleedText)}>
-            <BadgeChip sec={sec} ctx={ctx} base={base} />
-            <Editable secId={sec.id} k="eyebrow" value={p.eyebrow} style={bleedEyebrow} preview={preview} />
-            <Editable secId={sec.id} k="head" value={p.head} style={bleedHead} preview={preview} />
-            <div style={ctaRow(20)}>
-              <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                <Editable secId={sec.id} k="cta" value={p.cta} style={''} preview={preview} tag="span" />
-              </div>
-              <Cta2Btn sec={sec} ctx={ctx} base={base} style={cta2Bleed} />
+          {!bare && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(12,13,9,0.72), rgba(12,13,9,0.08) 60%)', pointerEvents: 'none' }} />}
+          {!bare && (
+            <div style={sx(bleedText)}>
+              {showTxt && <BadgeChip sec={sec} ctx={ctx} base={base} />}
+              {showTxt && <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={bleedEyebrow} preview={preview} />}
+              {showTxt && <Editable secId={sec.id} k={K('head')} value={p.head} style={bleedHead} preview={preview} />}
+              {showBtn && (
+                <div style={ctaRow(showTxt ? 20 : 0)}>
+                  <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
+                    <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                  </div>
+                  <Cta2Btn sec={sec} ctx={ctx} base={base} style={cta2Bleed} />
+                </div>
+              )}
+              {showTxt && <TrustRow sec={sec} ctx={ctx} base={{ ...base, c: { ...c, sub: 'rgba(255,255,255,0.85)' }, accCol: 'rgba(255,255,255,0.9)' }} />}
             </div>
-            <TrustRow sec={sec} ctx={ctx} base={{ ...base, c: { ...c, sub: 'rgba(255,255,255,0.85)' }, accCol: 'rgba(255,255,255,0.9)' }} />
-          </div>
-          {!preview && <HeroResize secId={sec.id} imgId={imgId} mob={mob} saved={savedH} draft={draft} setDraft={setDraft} sel={!!ctx.isSel} fitting={fitting} other={fitting ? { key: heroHeightRange(!mob).key, val: manualFromFit(ar, mob ? HERO_REF_W.desk : HERO_REF_W.mob, !mob) } : null} />}
+          )}
+          {!preview && active && <HeroResize secId={sec.id} imgId={imgId} mob={mob} saved={savedH} draft={draft} setDraft={setDraft} sel={!!ctx.isSel} fitting={fitting} other={fitting ? { key: heroHeightRange(!mob).key, val: manualFromFit(ar, mob ? HERO_REF_W.desk : HERO_REF_W.mob, !mob) } : null} />}
         </div>
       )}
       {min && (
@@ -195,12 +223,12 @@ export default function Hero({ sec, ctx }) {
               <BadgeChip sec={sec} ctx={ctx} base={base} />
             </div>
           )}
-          <Editable secId={sec.id} k="eyebrow" value={p.eyebrow} style={eyebrow} preview={preview} />
-          <Editable secId={sec.id} k="head" value={p.head} style={minHead} preview={preview} />
-          <Editable secId={sec.id} k="sub" value={p.sub} style={minSub} multiline preview={preview} />
+          <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={eyebrow} preview={preview} />
+          <Editable secId={sec.id} k={K('head')} value={p.head} style={minHead} preview={preview} />
+          <Editable secId={sec.id} k={K('sub')} value={p.sub} style={minSub} multiline preview={preview} />
           <div style={ctaRow(28, true)}>
             <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-              <Editable secId={sec.id} k="cta" value={p.cta} style={''} preview={preview} tag="span" />
+              <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
             </div>
             <Cta2Btn sec={sec} ctx={ctx} base={base} />
           </div>
@@ -212,5 +240,131 @@ export default function Hero({ sec, ctx }) {
         </div>
       )}
     </>
+  );
+}
+
+// The slider: every slide in one grid cell (so the hero is as tall as its
+// tallest slide and nothing jumps), the shown one on top, the others faded out
+// and inert. On the live site and in Preview it moves on by itself every
+// props.secs seconds (heroSlides.js) unless props.auto is false, and waits
+// while the pointer or the keyboard is on it; a swipe moves it on a phone.
+// In the builder it never moves by itself: it shows the slide picked in the
+// Inspector (ctx.slideAt), and its dots and arrows pick one there too.
+function HeroSlider({ sec, ctx, slides }) {
+  const { mob, preview } = ctx;
+  const p = sec.props;
+  const n = slides.length;
+  const bleed = sec.v === 'bleed';
+  const want = ctx.slideAt && Number.isInteger(ctx.slideAt[sec.id]) ? ctx.slideAt[sec.id] : null;
+  const [cur, setCur] = useState(want != null ? want : 0);
+  const [prevWant, setPrevWant] = useState(want);
+  if (prevWant !== want) { setPrevWant(want); if (want != null) setCur(want); }
+  const at = Math.min(Math.max(cur, 0), n - 1);
+  const [hold, setHold] = useState(false);
+  const [still, setStill] = useState(false);
+  const auto = !!preview && autoOn(p);
+  const secs = slideSecs(p);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const on = () => setStill(mq.matches);
+    on();
+    mq.addEventListener && mq.addEventListener('change', on);
+    return () => { mq.removeEventListener && mq.removeEventListener('change', on); };
+  }, []);
+
+  // One timer per shown slide, so a slide picked by hand gets its full time.
+  useEffect(() => {
+    if (!auto || hold || n < 2) return undefined;
+    const id = setTimeout(() => setCur((c) => stepSlide(Math.min(Math.max(c, 0), n - 1), 1, n)), secs * 1000);
+    return () => clearTimeout(id);
+  }, [auto, hold, n, secs, at]);
+
+  const go = (i, ev) => {
+    if (ev) ev.stopPropagation();
+    const j = stepSlide(i, 0, n);
+    setCur(j);
+    if (!preview) send('heroSlide', { id: sec.id, i: j });
+  };
+
+  const downX = useRef(null);
+  const onDown = preview ? (ev) => { downX.current = ev.clientX; } : undefined;
+  const onUp = preview ? (ev) => {
+    const x0 = downX.current;
+    downX.current = null;
+    if (x0 == null) return;
+    const dx = ev.clientX - x0;
+    if (Math.abs(dx) > 50) go(at + (dx < 0 ? 1 : -1));
+  } : undefined;
+
+  const { c } = baseStyles(sec, ctx);
+  const tx = siteText(ctx.theme?.lang);
+  const dotOn = bleed ? '#FFFFFF' : c.fg;
+  const dotOff = bleed ? 'rgba(255,255,255,0.5)' : 'color-mix(in srgb, ' + c.fg + ' 28%, transparent)';
+  const arrow = (side) => (
+    <button
+      type="button"
+      aria-label={tx(side < 0 ? 'hero.prev' : 'hero.next')}
+      onClick={(ev) => go(at + side, ev)}
+      style={{ position: 'absolute', top: '50%', [side < 0 ? 'left' : 'right']: 18, transform: 'translateY(-50%)', zIndex: 4, width: 42, height: 42, borderRadius: 99, border: 'none', background: 'rgba(255,255,255,0.86)', color: '#17180F', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 10px rgba(0,0,0,0.18)', padding: 0 }}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d={side < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} />
+      </svg>
+    </button>
+  );
+
+  return (
+    <div
+      data-hero-slider={n}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={tx('hero.banner')}
+      onMouseEnter={auto ? () => setHold(true) : undefined}
+      onMouseLeave={auto ? () => setHold(false) : undefined}
+      onFocus={auto ? () => setHold(true) : undefined}
+      onBlur={auto ? () => setHold(false) : undefined}
+      onPointerDown={onDown}
+      onPointerUp={onUp}
+      style={{ position: 'relative', touchAction: 'pan-y' }}
+    >
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)' }}>
+        {slides.map((s) => {
+          const on = s.i === at;
+          return (
+            <div
+              key={s.k || 'first'}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={(s.i + 1) + ' / ' + n}
+              aria-hidden={on ? undefined : true}
+              inert={on ? undefined : true}
+              data-hero-slide={s.i}
+              style={{ gridArea: '1 / 1', minWidth: 0, position: 'relative', zIndex: on ? 1 : 0, opacity: on ? 1 : 0, pointerEvents: on ? 'auto' : 'none', transition: still ? 'none' : 'opacity 0.7s ease' }}
+            >
+              <HeroSlide sec={sec} ctx={ctx} slide={{ ...s, active: on }} />
+            </div>
+          );
+        })}
+      </div>
+      {bleed && !mob && arrow(-1)}
+      {bleed && !mob && arrow(1)}
+      {/* Full-bleed: bottom right, clear of the words (bottom left) and of
+          the builder's height handle (bottom centre). Other layouts: centred
+          in the section's bottom padding. */}
+      <div style={{ position: 'absolute', ...(bleed ? { right: mob ? 16 : 24, bottom: mob ? 14 : 22 } : { left: 0, right: 0, bottom: mob ? 12 : 18, justifyContent: 'center' }), zIndex: 4, display: 'flex', gap: 7, pointerEvents: 'none' }}>
+        {slides.map((s) => (
+          <button
+            key={s.k || 'first'}
+            type="button"
+            aria-label={tx('hero.slide', { n: s.i + 1 })}
+            aria-current={s.i === at ? 'true' : undefined}
+            onClick={(ev) => go(s.i, ev)}
+            style={{ pointerEvents: 'auto', width: s.i === at ? 22 : 8, height: 8, borderRadius: 99, border: 'none', padding: 0, background: s.i === at ? dotOn : dotOff, boxShadow: bleed ? '0 1px 4px rgba(0,0,0,0.3)' : 'none', cursor: 'pointer', transition: still ? 'none' : 'width 0.25s ease, background 0.25s ease' }}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
