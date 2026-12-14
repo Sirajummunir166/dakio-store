@@ -116,7 +116,10 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
   const heroSub = 'font-family:' + F.b + '; font-size:' + (mob ? 14.5 : 16.5) + 'px; line-height:1.6; color:' + c.sub + '; margin-top:16px; max-width:460px; white-space:pre-wrap;';
   const heroImgWrap = 'aspect-ratio:' + (mob ? '4/3' : '4/5') + '; border-radius:' + C.r + 'px; overflow:hidden; position:relative; background:' + c.card + ';' + sh;
   const bleedWrap = 'position:relative; height:' + bleedH + 'px; overflow:hidden;';
-  const bleedText = 'position:absolute; left:' + padX + 'px; right:' + padX + 'px; bottom:' + (mob ? 36 : 56) + 'px; z-index:2; max-width:640px;';
+  // The words line up with the page's width (1120px, like the header), not the
+  // screen's edge (owner, 2026-12-15): padX on a narrow screen, more on a wide one.
+  const sideX = 'max(' + padX + 'px, calc((100% - 1120px)/2))';
+  const bleedText = 'position:absolute; left:' + sideX + '; right:' + sideX + '; bottom:' + (mob ? 36 : 56) + 'px; z-index:2; max-width:640px;';
   const bleedEyebrow = 'font-family:' + F.b + '; font-size:11.5px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.8);';
   const bleedHead = headFont + 'font-size:' + hz(mob ? 36 : 58) + 'px; line-height:1.04; margin-top:12px; color:#FFFFFF;';
   const btn = bleed
@@ -182,7 +185,7 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
                 {edit && <HeroResize secId={sec.id} imgId={imgId} mob={mob} saved={boxH ?? savedH} draft={draft} setDraft={setDraft} sel={!!ctx.isSel} fitting other={{ key: heroHeightRange(!mob).key, val: manualFromFit(ar, mob ? HERO_REF_W.desk : HERO_REF_W.mob, !mob) }} />}
               </div>
               <div className="hf-s" aria-hidden="true" style={{ gridArea: '1 / 1', alignSelf: 'start', width: '100%', ...(draft != null ? { height: draft + 'px' } : { aspectRatio: String(ar), maxHeight: range.max + 'px' }), visibility: 'hidden', pointerEvents: 'none' }} />
-              {!bare && <div className="hf-t" style={{ gridArea: '1 / 1', alignSelf: 'end', position: 'relative', zIndex: 2, padding: '24px ' + padX + 'px ' + (mob ? 36 : 56) + 'px', boxSizing: 'border-box', minWidth: 0, pointerEvents: 'none' }}>
+              {!bare && <div className="hf-t" style={{ gridArea: '1 / 1', alignSelf: 'end', position: 'relative', zIndex: 2, padding: '24px ' + sideX + ' ' + (mob ? 36 : 56) + 'px', boxSizing: 'border-box', minWidth: 0, pointerEvents: 'none' }}>
                 <div style={{ maxWidth: 640, pointerEvents: 'auto' }}>
                   {showTxt && <div className="hf-x"><BadgeChip sec={sec} ctx={ctx} base={base} /></div>}
                   {showTxt && <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={fitEyebrow} preview={preview} />}

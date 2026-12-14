@@ -62,6 +62,9 @@ test('existing heroes (no fit) draw exactly as on main', { skip: esbuild ? false
       .replace(/<div title="This photo[^>]*>[^<]*<\/div>/g, '')
       .replace(/ data-(sid|k)="[^"]*"/g, '')
       .replace(/ class="st-pbox"/g, '')
+      // The words line up with the page's width since 2026-12-15 (owner):
+      // the same padX on a narrow screen, more on a wide one.
+      .replace(/(left|right):max\((\d+)px, calc\(\(100% - 1120px\)\/2\)\)/g, '$1:$2px')
       .replace(/ title="(Click |Double-click )[^"]*"/g, '');
     for (const c of CASES) {
       assert.equal(norm(drawCase(B, c)), norm(fixture.cases[c.key]), c.key);

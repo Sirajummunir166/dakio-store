@@ -102,7 +102,7 @@ test('the scoped CSS draws the text smaller on a short banner, still on the phot
   const css = heroFitCss('hf-s1', 2, true, { padX: 20, headPx: 36 });
   assert.match(css, /^@container \(width < 600px\)\{/);
   // Sizes are shares of the banner's height: 1% of it = (1 ÷ 2) cqw.
-  assert.match(css, /\.hf-s1 \.hf-t\{padding:clamp\(8px,2\.5cqw,24px\) 20px clamp\(14px,6cqw,36px\)!important;/);
+  assert.match(css, /\.hf-s1 \.hf-t\{padding:clamp\(8px,2\.5cqw,24px\) max\(20px, calc\(\(100% - 1120px\)\/2\)\) clamp\(14px,6cqw,36px\)!important;/);
   assert.match(css, /--hf-hs:clamp\(15px,5\.5cqw,36px\);/);
   assert.match(css, /\.hf-s1 \.hf-x\{display:none;\}/);
   assert.doesNotMatch(css, /grid-area|display:none;\}\.hf-s1 \.hf-scrim\{display:none/);

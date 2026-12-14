@@ -116,7 +116,7 @@ export function heroFitCss(scope, ar, mob, o) {
   const s = '.' + scope;
   return '@container (width < ' + w + 'px){'
     // !important: beats the text block's inline padding.
-    + s + ' .hf-t{padding:clamp(8px,' + u(5) + ',24px) ' + padX + 'px clamp(14px,' + u(12) + ',' + (mob ? 36 : 56) + 'px)!important;'
+    + s + ' .hf-t{padding:clamp(8px,' + u(5) + ',24px) max(' + padX + 'px, calc((100% - 1120px)/2)) clamp(14px,' + u(12) + ',' + (mob ? 36 : 56) + 'px)!important;'
     + '--hf-hs:clamp(15px,' + u(11) + ',' + headPx + 'px);--hf-lh:1.08;--hf-hm:clamp(2px,' + u(2) + ',12px);'
     + '--hf-es:10px;--hf-el:1.4px;--hf-rm:clamp(8px,' + u(5) + ',20px);'
     + '--hf-bp:' + (mob ? '8px 16px' : '10px 20px') + ';--hf-cp:' + (mob ? '7px 14px' : '9px 18px') + ';--hf-bs:12.5px;}'

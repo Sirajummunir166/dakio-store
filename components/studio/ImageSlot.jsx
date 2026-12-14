@@ -19,9 +19,10 @@ export const ImgCtx = createContext({ crops: {}, cropTarget: null, setCropTarget
 // Photos that are set elsewhere and get no icons on the canvas.
 export const NO_TOOLS = ['st-brand-logo'];
 
-// A photo this small gets its icons only on hover, under it, outside it.
+// A photo this small gets its icons only on hover, under it, outside it (the
+// five icons need about 130px). An empty one's single + always fits inside.
 export function isSmallBox(box) {
-  return !!box && (box.w < 160 || box.h < 100);
+  return !!box && (box.w < 130 || box.h < 70);
 }
 
 export function wholeZoom(nat, box) {
@@ -223,12 +224,16 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
     return () => el.removeEventListener('wheel', onWheel);
   }, [cropping]);
 
-  const active = cropping && draft ? draft : crop;
+  const raw = cropping && draft ? draft : crop;
+  // The hero's "Match image shape" (backdrop): the frame already has the
+  // photo's shape, so a zoom under 100% would only show the blurred fill as an
+  // edge around it (owner, 2026-12-15). It draws at 100% there.
+  const active = backdrop && raw && typeof raw.z === 'number' && raw.z < 1 ? { ...raw, z: 1 } : raw;
   // Builder guidance in the merchant's UI language (SST-27)
   const tx = (s) => canvasCopy(s, img.uiLang);
 
   // A small photo shows them only while hovered, under it, so they never cover it.
-  const small = isSmallBox(box);
+  const small = !!src && isSmallBox(box);
 
   // The photo's icons (ActionBar): change, crop, fit, remove
   // background, remove. Fit shows only where the photo's shape differs from a
