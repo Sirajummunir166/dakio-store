@@ -219,6 +219,17 @@ export default function StudioCanvas() {
     const Comp = SECTION_COMPONENTS[sec.type];
     if (!Comp) return null;
     const isSel = !preview && sel === sec.id;
+    // The section's move, duplicate, hide and delete icons: on the selected
+    // section always, on any other while hovered (className st-htag).
+    const secTools = (className) => (
+      <div className={className} style={{ position: 'absolute', top: 8, right: 8, zIndex: 22, display: 'flex', gap: 2, padding: 3, borderRadius: 11, background: '#1A1D12', boxShadow: '0 8px 22px rgba(26,29,18,0.35)' }}>
+        <ToolBtn d={I.up} sw={2.2} title="Move up" disabled={isFooter || i === 0} onClick={() => send('act', { a: 'up', id: sec.id })} />
+        <ToolBtn d={I.down} sw={2.2} title="Move down" disabled={isFooter || i === last} onClick={() => send('act', { a: 'down', id: sec.id })} />
+        {!isFooter && <ToolBtn d={I.dup} title="Duplicate" onClick={() => send('act', { a: 'dup', id: sec.id })} />}
+        <ToolBtn d={I.eyeOff} sw={1.9} title="Hide" onClick={() => send('act', { a: 'hide', id: sec.id })} />
+        {!isFooter && <ToolBtn d={I.trash} title="Delete" danger onClick={() => send('act', { a: 'del', id: sec.id })} />}
+      </div>
+    );
     const hid = !!sec.hidden && !preview;
     const name = SEC_NAMES[sec.type] || 'Section';
     // Per-device control: hidden on phones (desktop keeps it)
@@ -324,7 +335,9 @@ export default function StudioCanvas() {
               );
             })()}
             {/* Hover: the section's name and two icons that open the side panel
-                on Content or Style (a click on its empty space opens Content). */}
+                on Content or Style (a click on its empty space opens Content),
+                and its move, hide and delete icons (owner, 2026-12-15). */}
+            {!preview && !isSel && secTools('st-htag')}
             {!preview && !isSel && (
               <ActionBar
                 className="st-htag"
@@ -341,13 +354,7 @@ export default function StudioCanvas() {
                 <div style={{ position: 'absolute', top: 8, left: 8, zIndex: 22, padding: '4px 10px', borderRadius: 99, background: '#1A1D12', color: '#C6F035', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 10.5, fontWeight: 800, letterSpacing: '0.6px', display: 'flex', alignItems: 'center', gap: 6 }}>
                   {glob === 'ann' ? (sec.props.where === 'home' ? 'ANNOUNCEMENT BAR · HOME PAGE ONLY' : 'ANNOUNCEMENT BAR · ALL PAGES') : glob ? 'FOOTER · ALL PAGES' : name.toUpperCase()}
                 </div>
-                <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 22, display: 'flex', gap: 2, padding: 3, borderRadius: 11, background: '#1A1D12', boxShadow: '0 8px 22px rgba(26,29,18,0.35)' }}>
-                  <ToolBtn d={I.up} sw={2.2} title="Move up" disabled={isFooter || i === 0} onClick={() => send('act', { a: 'up', id: sec.id })} />
-                  <ToolBtn d={I.down} sw={2.2} title="Move down" disabled={isFooter || i === last} onClick={() => send('act', { a: 'down', id: sec.id })} />
-                  {!isFooter && <ToolBtn d={I.dup} title="Duplicate" onClick={() => send('act', { a: 'dup', id: sec.id })} />}
-                  <ToolBtn d={I.eyeOff} sw={1.9} title="Hide" onClick={() => send('act', { a: 'hide', id: sec.id })} />
-                  {!isFooter && <ToolBtn d={I.trash} title="Delete" danger onClick={() => send('act', { a: 'del', id: sec.id })} />}
-                </div>
+                {secTools()}
               </>
             )}
             <Comp sec={sec} ctx={ctxFor(sec)} />
