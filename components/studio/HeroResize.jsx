@@ -16,7 +16,14 @@ import { clampHeroHeight, heroHeightRange } from './heroHeight';
 // It sits a little above the edge, in the middle: clear of the next
 // section's "+" insert button (on the edge itself), the toolbar (top right),
 // and the crop controls (bottom left / right) — and it hides while cropping.
-export default function HeroResize({ secId, imgId, mob, saved, draft, setDraft, sel }) {
+//
+// "Match image shape" (heroFit.js): while it is on (`fitting`), `saved` is the
+// height the banner is drawn at now. Dragging (or an arrow key) turns it off
+// and starts the manual height from there, in the same ONE undo step: fit
+// false, this device's height, and the other device's height at what it
+// showed (`other`), so neither view jumps. The chrome shows a toast
+// (heroManual). Double-click / Home reset only a manual height.
+export default function HeroResize({ secId, imgId, mob, saved, draft, setDraft, sel, fitting = false, other = null }) {
   const img = useContext(ImgCtx);
   const dragRef = useRef(null);
   const timer = useRef(null);
@@ -29,13 +36,17 @@ export default function HeroResize({ secId, imgId, mob, saved, draft, setDraft, 
   if (img.cropTarget === imgId) return null;
 
   const commit = (val) => {
+    if (fitting && val == null) { setDraft(null); return; }
     const v = val == null ? null : clampHeroHeight(val, mob);
-    if (v === saved || (v == null && saved === r.def)) { setDraft(null); return; }
+    if (!fitting && (v === saved || (v == null && saved === r.def))) { setDraft(null); return; }
     // Keep drawing the new height until the doc comes back with it (the
     // hero clears the draft when the saved value changes).
     setDraft(v == null ? r.def : v);
     send('editStart');
-    send('prop', { id: secId, key: r.key, val: v });
+    if (fitting) {
+      send('props', { id: secId, vals: { fit: false, [r.key]: v, ...(other ? { [other.key]: other.val } : {}) } });
+      send('heroManual', { id: secId });
+    } else send('prop', { id: secId, key: r.key, val: v });
     // Should the chrome never answer, stop showing a height that wasn't kept.
     clearTimeout(timer.current);
     timer.current = setTimeout(() => { if (!dragRef.current) setDraft(null); }, 2500);
@@ -74,7 +85,9 @@ export default function HeroResize({ secId, imgId, mob, saved, draft, setDraft, 
     else if (e.key === 'Home') { e.preventDefault(); commit(null); }
   };
 
-  const label = tx('Drag to change the banner height · double-click to reset');
+  const label = fitting
+    ? tx('Drag to set your own banner height (turns off Match image shape)')
+    : tx('Drag to change the banner height · double-click to reset');
 
   return (
     <>

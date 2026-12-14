@@ -39,7 +39,7 @@ export function TrustRow({ sec, ctx, base }) {
     <div style={sx(bs.trustRow)}>
       {items.map((t, i) => (
         <div key={i} style={sx(bs.trustItem)}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={bs.trustTick} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={bs.trustTick} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(String(bs.trustTick).startsWith('var(') ? { stroke: bs.trustTick } : {}) }}>
             <path d="M20 6L9 17l-5-5" />
           </svg>
           <Editable secId={sec.id} k={['trust', i]} value={t} style={''} preview={ctx.preview} tag="span" />

@@ -61,7 +61,12 @@ function ratioNum(aspect) {
 // sizes / priority (live store only): how wide the slot is on screen, so the
 // browser downloads the right size from the srcset (imageDelivery.js), and
 // whether it is above the fold (the hero loads at once; everything else lazily).
-export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false }) {
+// backdrop: behind the photo, a soft blurred copy of it fills the frame (the
+// full-bleed hero's "Match image shape", where a contained photo can leave side
+// bars) — the same URL as the photo, so the browser downloads it once.
+// onNat(w, h): the photo's natural size, once it is known (the hero reads the
+// photo's shape from it).
+export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false, backdrop = false, onNat = null }) {
   const inputRef = useRef(null);
   const boxRef = useRef(null);
   const img = useContext(ImgCtx);
@@ -76,6 +81,9 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
   const [box, setBox] = useState(null);
 
   useEffect(() => { setNat(null); }, [src]);
+  const onNatRef = useRef(onNat);
+  onNatRef.current = onNat;
+  useEffect(() => { if (nat && onNatRef.current) onNatRef.current(nat.w, nat.h); }, [nat]);
   // A photo that loaded before React hydrated never fires onLoad: read it here.
   useEffect(() => {
     const el = imgRef.current;
@@ -202,6 +210,18 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
       }}
       title={preview || cropping ? undefined : tx('Click to swap image · double-click to set focus & crop')}
     >
+      {src && backdrop && (
+        <img
+          aria-hidden="true"
+          data-hero-backdrop=""
+          src={img.seo ? optImg(src, img.seo, 1280) : src}
+          srcSet={img.seo ? optSrcSet(src, img.seo) : undefined}
+          sizes={img.seo ? sizes : undefined}
+          decoding="async"
+          alt="" draggable={false}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: 'blur(28px) saturate(1.05)', transform: 'scale(1.15)', opacity: 0.85, pointerEvents: 'none' }}
+        />
+      )}
       {src ? (
         <img
           // The live store (PublicSite/FunnelSite pass `seo`) asks Cloudinary
@@ -213,7 +233,7 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
           fetchPriority={img.seo && priority ? 'high' : undefined}
           decoding="async"
           ref={imgRef}
-          alt="" draggable={false} onLoad={(e) => setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })} style={photoStyle(active, fit, nat, box)} />
+          alt="" draggable={false} onLoad={(e) => setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })} style={backdrop ? { position: 'relative', ...photoStyle(active, fit, nat, box) } : photoStyle(active, fit, nat, box)} />
       ) : preview ? (
         // Live store / preview: an empty slot is a quiet block — the builder's
         // "Hero image — your best product shot" guidance never reaches shoppers (SST-46).
