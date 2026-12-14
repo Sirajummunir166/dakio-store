@@ -35,6 +35,9 @@ const BN = {
   '⚠ Recenter photo': '⚠ ছবি মাঝখানে আনুন',
   'DRAG TO REFRAME · SCROLL TO ZOOM': 'টেনে ফ্রেম ঠিক করুন · স্ক্রল করে জুম',
   'Done': 'হয়েছে',
+  'Zoom out': 'ছোট করুন',
+  'Zoom in': 'বড় করুন',
+  'Back to 100%': '১০০%-এ ফেরান',
   'Remove image': 'ছবি সরান',
 };
 
