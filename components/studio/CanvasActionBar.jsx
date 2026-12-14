@@ -23,6 +23,8 @@ export const ICONS = {
   link: 'M9 15l6-6M11 6l.46-.54a5 5 0 0 1 7.07 7.07l-.53.47M13 18l-.4.53a5.07 5.07 0 0 1-7.12 0 4.97 4.97 0 0 1 0-7.07L6 11',
   linkOff: 'M9 15l3-3m2-2 1-1M11 6l.46-.54a5 5 0 0 1 7.07 7.07l-.53.47M13 18l-.4.53a5.07 5.07 0 0 1-7.12 0 4.97 4.97 0 0 1 0-7.07L6 11M3 3l18 18',
   plus: 'M12 5v14M5 12h14',
+  // A photo with a plus: an empty photo's "add a photo" (owner, 2026-12-15).
+  photoPlus: 'M15 8h.01M12.5 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6.5M3 16l5-5c.93-.9 2.07-.9 3 0l4 4M16 19h6M19 16v6',
   pencil: 'M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16zM13.5 6.5l4 4',
   palette: 'M12 21a9 9 0 0 1 0-18c4.97 0 9 3.58 9 8a5 5 0 0 1-5 5h-2a2 2 0 0 0-1 3.75A1.3 1.3 0 0 1 12 21M7.5 10.5h.01M12 7.5h.01M16.5 10.5h.01',
 };
@@ -73,7 +75,7 @@ export function ActionBar({ actions, inline = false, name = null, className = ''
 
 // A small photo's bar: drawn just under the photo (outside it) while the
 // photo is hovered, on the canvas body so the frame's overflow never clips it.
-export function FloatingBar({ anchor, actions, onEnter, onLeave }) {
+export function FloatingBar({ anchor, actions, onEnter, onLeave, children = null }) {
   const [pos, setPos] = useState(null);
   useEffect(() => {
     if (!anchor) { setPos(null); return undefined; }
@@ -89,8 +91,9 @@ export function FloatingBar({ anchor, actions, onEnter, onLeave }) {
   }, [anchor]);
   if (!anchor || !pos || typeof document === 'undefined') return null;
   return createPortal(
-    <div className="st-ab-at" style={{ left: pos.left, top: pos.top, paddingTop: 0 }} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+    <div className="st-ab-at" style={{ left: pos.left, top: pos.top, paddingTop: 0, display: 'flex', alignItems: 'center', gap: 6 }} onMouseEnter={onEnter} onMouseLeave={onLeave}>
       <ActionBar actions={actions} />
+      {children}
     </div>,
     document.body,
   );

@@ -86,7 +86,7 @@ export function pickFeat(sec, cat) {
 
 export const SEC_NAMES = {
   offer: 'Funnel offer', qform: 'Quick order form',
-  ann: 'Announcement bar', hero: 'Hero', feat: 'Featured products', cols: 'Collection grid',
+  ann: 'Announcement bar', hero: 'Hero', feat: 'Product grid', cols: 'Collection grid',
   story: 'Image + text', promo: 'Promo banner', quotes: 'Testimonials', faq: 'FAQ',
   mail: 'Newsletter', video: 'Video', insta: 'Instagram feed', contact: 'Contact',
   text: 'Rich text', pdp: 'Product detail', footer: 'Footer', svc: 'Services', book: 'Booking', enq: 'Enquiry form',

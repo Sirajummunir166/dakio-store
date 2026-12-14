@@ -71,8 +71,8 @@ function ratioNum(aspect) {
 }
 
 // Image slot — stable slotId keyed into doc.assets (shared ids stay in sync, e.g. st-brand-logo).
-// In the builder its icons (bottom left, always shown; top left with toolsTop,
-// where the frame's own words sit at the bottom: category tiles and banner) add, change, crop, fit,
+// In the builder its icons (bottom left, always shown; under it on hover with
+// toolsBelow, where the frame's own words sit on it: category tiles and banner) add, change, crop, fit,
 // cut the background or remove the photo; a click on the photo itself selects
 // its section. A new photo travels to the chrome as a data URL and comes back
 // through the doc. Double-click a filled slot to set its focus & crop:
@@ -92,7 +92,7 @@ function ratioNum(aspect) {
 // bars) — the same URL as the photo, so the browser downloads it once.
 // onNat(w, h): the photo's natural size, once it is known (the hero reads the
 // photo's shape from it).
-export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false, backdrop = false, onNat = null, toolsTop = false }) {
+export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false, backdrop = false, onNat = null, toolsBelow = false }) {
   const inputRef = useRef(null);
   const boxRef = useRef(null);
   const img = useContext(ImgCtx);
@@ -234,13 +234,15 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
   const tx = (s) => canvasCopy(s, img.uiLang);
 
   // A small photo shows them only while hovered, under it, so they never cover it.
-  const small = !!src && isSmallBox(box);
+  // So does a photo with its own words on it (toolsBelow: category tiles and
+  // the category banner, owner 2026-12-15), so the words stay readable.
+  const small = !!src && (toolsBelow || isSmallBox(box));
 
   // The photo's icons (ActionBar): change, crop, fit, remove
   // background, remove. Fit shows only where the photo's shape differs from a
   // cover frame; Remove only for the site's own photo (not a category's).
   const barActions = () => {
-    if (!src) return [{ key: 'add', icon: 'plus', tip: tx('Add a photo'), onClick: pick }];
+    if (!src) return [{ key: 'add', icon: 'photoPlus', tip: tx('Add a photo'), onClick: pick }];
     const zWhole = fit === 'cover' ? wholeZoom(nat, box) : null;
     const whole = !!crop && typeof crop.z === 'number' && crop.z < 1;
     const own = !!(img.siteAssets && img.siteAssets[slotId]);
@@ -256,6 +258,18 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
       ...(own ? ['sep', { key: 'remove', icon: 'trash', tip: tx('Remove photo'), onClick: () => send('imgDel', { slotId }) }] : []),
     ];
   };
+
+  // The photo's shape differs from its frame: a note that opens the crop.
+  const recenter = mismatch ? (
+    <div
+      onClick={(e) => { e.stopPropagation(); img.setCropTarget(slotId); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      title={tx("This photo's shape doesn't match this frame — click to recenter")}
+      style={{ padding: '4px 9px', borderRadius: 99, background: '#B07A2A', color: '#fff', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 10, fontWeight: 800, letterSpacing: '0.3px', cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 6px 16px rgba(20,22,14,0.3)' }}
+    >
+      {tx('⚠ Recenter photo')}
+    </div>
+  ) : null;
 
   return (
     <div
@@ -312,20 +326,12 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
           <div>{tx(hint || placeholder)}</div>
         </div>
       )}
-      {tools && small && hov && <FloatingBar anchor={boxRef.current} actions={barActions()} onEnter={hoverOn} onLeave={hoverOff} />}
+      {tools && small && hov && <FloatingBar anchor={boxRef.current} actions={barActions()} onEnter={hoverOn} onLeave={hoverOff}>{recenter}</FloatingBar>}
       {tools && !small && (
-        <div data-studio-tools="" style={{ position: 'absolute', left: 8, ...(toolsTop ? { top: 8 } : { bottom: 8 }), zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
-          <ActionBar inline actions={barActions()} />
-          {mismatch && (
-            <div
-              onClick={(e) => { e.stopPropagation(); img.setCropTarget(slotId); }}
-              onPointerDown={(e) => e.stopPropagation()}
-              title={tx("This photo's shape doesn't match this frame — click to recenter")}
-              style={{ padding: '4px 9px', borderRadius: 99, background: '#B07A2A', color: '#fff', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 10, fontWeight: 800, letterSpacing: '0.3px', cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 6px 16px rgba(20,22,14,0.3)' }}
-            >
-              {tx('⚠ Recenter photo')}
-            </div>
-          )}
+        <div data-studio-tools="" style={{ position: 'absolute', left: 8, ...(toolsBelow ? { top: 8 } : { bottom: 8 }), zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
+          {/* At the top of the frame its tips open downwards, inside the frame. */}
+          <ActionBar inline className={toolsBelow ? 'st-ab-down' : ''} actions={barActions()} />
+          {recenter}
         </div>
       )}
       {cropping && (

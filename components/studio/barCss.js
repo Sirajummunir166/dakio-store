@@ -11,6 +11,7 @@ export const BAR_CSS = `
 .st-ab button[data-busy]{opacity:.45;cursor:progress;}
 .st-ab button::after{content:attr(data-tip);position:absolute;top:22px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 6px;border-radius:5px;background:#1A1D12;color:#f4f6ec;font-size:11px;font-weight:600;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5;}
 .st-ab-in button::after{top:auto;bottom:22px;left:0;transform:none;}
+.st-ab-in.st-ab-down button::after{top:22px;bottom:auto;}
 .st-ab button:hover::after,.st-ab button:focus-visible::after{opacity:1;}
 .st-ab i{width:1px;height:10px;margin:0 2px;background:rgba(255,255,255,.2);}
 .st-ab .st-ab-name{padding:0 6px 0 7px;color:rgba(244,246,236,.85);font-size:11px;font-weight:600;white-space:nowrap;}
