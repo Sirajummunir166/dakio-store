@@ -2,6 +2,7 @@
 // section hover tag; app/studio-canvas/page.js puts them on the canvas page
 // once. A plain module (not 'use client'), so the page reads the text.
 export const BAR_CSS = `
+[data-ph]:empty::before{content:attr(data-ph);opacity:.55;pointer-events:none;}
 .st-ab{display:inline-flex;align-items:center;padding:2px;border-radius:99px;background:#1A1D12;box-shadow:0 6px 18px rgba(20,22,14,.28);font-family:'Hanken Grotesk',sans-serif;line-height:1;}
 .st-ab-at{position:absolute;z-index:60;}
 .st-ab button{position:relative;width:18px;height:18px;padding:0;border:0;border-radius:99px;background:transparent;color:rgba(244,246,236,.82);display:flex;align-items:center;justify-content:center;cursor:pointer;}

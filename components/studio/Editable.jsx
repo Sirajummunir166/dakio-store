@@ -1,8 +1,10 @@
 'use client';
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useContext } from 'react';
 import { send } from './bridge';
 import { sx } from './theme';
 import { sanitizeHtml } from '../../lib/theme/sanitizeHtml';
+import { ImgCtx } from './ImageSlot';
+import { canvasCopy } from './canvasCopy';
 
 // Inline contenteditable text — one undo step per focus session (editStart on focus,
 // prop commit on blur). Enter blurs unless multiline. In preview mode renders plain.
@@ -10,8 +12,11 @@ import { sanitizeHtml } from '../../lib/theme/sanitizeHtml';
 // catalog description) — preview renders it as sanitized HTML instead of
 // literal text; edit mode is unaffected (still plain contentEditable, so a
 // merchant can see and fix the raw markup).
-export default function Editable({ secId, k, value, style, multiline = false, preview = false, tag = 'div', onClick, html = false }) {
+// `ph`: builder only, a faint hint while the text is empty (an emptied
+// headline or button otherwise shows as nothing or a blank box).
+export default function Editable({ secId, k, value, style, multiline = false, preview = false, tag = 'div', onClick, html = false, ph }) {
   const ref = useRef(null);
+  const { uiLang } = useContext(ImgCtx);
   const focused = useRef(false);
 
   useEffect(() => {
@@ -41,6 +46,7 @@ export default function Editable({ secId, k, value, style, multiline = false, pr
       // Which text this is: the canvas shows a link icon under a button's text (linkTarget.js).
       data-sid={secId}
       data-k={Array.isArray(k) ? k.join('.') : String(k)}
+      data-ph={ph ? canvasCopy(ph, uiLang) : undefined}
       suppressContentEditableWarning
       style={sx(style + 'cursor:text;')}
       onClick={(e) => { e.stopPropagation(); onClick && onClick(e); }}

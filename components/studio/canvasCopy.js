@@ -52,6 +52,8 @@ const BN = {
   'Change link': 'লিংক বদলান',
   'Add link': 'লিংক দিন',
   'Add a photo': 'ছবি দিন',
+  'Write a headline': 'শিরোনাম লিখুন',
+  'Button text': 'বাটনের লেখা',
   'Double-click to crop': 'ক্রপ করতে ডাবল ক্লিক করুন',
   'Edit content': 'কনটেন্ট এডিট',
   'Edit style': 'স্টাইল এডিট',

@@ -152,12 +152,12 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 }}>
               <BadgeChip sec={sec} ctx={ctx} base={base} />
               <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={eyebrow} preview={preview} />
-              <Editable secId={sec.id} k={K('head')} value={p.head} style={heroHead} preview={preview} />
+              <Editable secId={sec.id} k={K('head')} ph="Write a headline" value={p.head} style={heroHead} preview={preview} />
               <Editable secId={sec.id} k={K('sub')} value={p.sub} style={heroSub} multiline preview={preview} />
               <div style={ctaRow(26)}>
                 {ctaOn && (
                   <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                    <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                    <Editable secId={sec.id} k={K('cta')} ph="Button text" value={p.cta} style={''} preview={preview} tag="span" />
                   </div>
                 )}
                 <Cta2Btn sec={sec} ctx={ctx} base={base} />
@@ -197,12 +197,12 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
                 <div style={{ maxWidth: 640, pointerEvents: 'auto' }}>
                   {showTxt && <div className="hf-x"><BadgeChip sec={sec} ctx={ctx} base={base} /></div>}
                   {showTxt && <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={fitEyebrow} preview={preview} />}
-                  {showTxt && <Editable secId={sec.id} k={K('head')} value={p.head} style={fitHead} preview={preview} />}
+                  {showTxt && <Editable secId={sec.id} k={K('head')} ph="Write a headline" value={p.head} style={fitHead} preview={preview} />}
                   {anyBtn && (
                     <div style={ctaRow(showTxt ? 'var(--hf-rm, 20px)' : 0)}>
                       {ctaOn && (
                         <div style={sx(fitBtn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                          <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                          <Editable secId={sec.id} k={K('cta')} ph="Button text" value={p.cta} style={''} preview={preview} tag="span" />
                         </div>
                       )}
                       <Cta2Btn sec={sec} ctx={ctx} base={base} style={fitCta2} />
@@ -225,12 +225,12 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
             <div style={sx(bleedText)}>
               {showTxt && <BadgeChip sec={sec} ctx={ctx} base={base} />}
               {showTxt && <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={bleedEyebrow} preview={preview} />}
-              {showTxt && <Editable secId={sec.id} k={K('head')} value={p.head} style={bleedHead} preview={preview} />}
+              {showTxt && <Editable secId={sec.id} k={K('head')} ph="Write a headline" value={p.head} style={bleedHead} preview={preview} />}
               {anyBtn && (
                 <div style={ctaRow(showTxt ? 20 : 0)}>
                   {ctaOn && (
                     <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                      <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                      <Editable secId={sec.id} k={K('cta')} ph="Button text" value={p.cta} style={''} preview={preview} tag="span" />
                     </div>
                   )}
                   <Cta2Btn sec={sec} ctx={ctx} base={base} style={cta2Bleed} />
@@ -250,12 +250,12 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
             </div>
           )}
           <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={eyebrow} preview={preview} />
-          <Editable secId={sec.id} k={K('head')} value={p.head} style={minHead} preview={preview} />
+          <Editable secId={sec.id} k={K('head')} ph="Write a headline" value={p.head} style={minHead} preview={preview} />
           <Editable secId={sec.id} k={K('sub')} value={p.sub} style={minSub} multiline preview={preview} />
           <div style={ctaRow(28, true)}>
             {ctaOn && (
               <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                <Editable secId={sec.id} k={K('cta')} ph="Button text" value={p.cta} style={''} preview={preview} tag="span" />
               </div>
             )}
             <Cta2Btn sec={sec} ctx={ctx} base={base} />
