@@ -38,6 +38,9 @@ export default function Editable({ secId, k, value, style, multiline = false, pr
     <Tag
       ref={setRef}
       contentEditable="plaintext-only"
+      // Which text this is: the canvas shows a link icon under a button's text (linkTarget.js).
+      data-sid={secId}
+      data-k={Array.isArray(k) ? k.join('.') : String(k)}
       suppressContentEditableWarning
       style={sx(style + 'cursor:text;')}
       onClick={(e) => { e.stopPropagation(); onClick && onClick(e); }}

@@ -12,6 +12,9 @@ import { CartPage, CheckoutPage, AccountPage, sys10, checkoutPays } from './syst
 import { ServicesPage } from './system/ServicePages';
 import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceActions, MobileMenu, MenuIcon, NavDropdown } from './SiteHeaderParts';
 import { headerMenuTree } from './menuTree';
+import CanvasActionBar from './CanvasActionBar';
+import { linkTargetOf } from './linkTarget.js';
+import { canvasCopy } from './canvasCopy';
 
 const I = {
   up: 'M12 19V5m-6 6l6-6 6 6',
@@ -62,6 +65,9 @@ function ToolBtn({ d, sw = 2, title, onClick, disabled, danger }) {
 export default function StudioCanvas() {
   const [st, setSt] = useState(null); // {doc, curPage, device, preview, sel, building}
   const [cropTarget, setCropTarget] = useState(null);
+  const [selSlot, setSelSlot] = useState(null); // the photo whose icon bar shows
+  const [bgBusy, setBgBusy] = useState({}); // slotId → true while its background is cut
+  const [lk, setLk] = useState(null); // the button text being edited: { el, sid, k } (its link icon)
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [revealed, setRevealed] = useState({}); // secId → true once scrolled into view (preview)
@@ -79,6 +85,8 @@ export default function StudioCanvas() {
       }
       // Chrome asks a specific slot to enter focus & crop mode
       if (m.t === 'cropSlot') setCropTarget(m.slotId || null);
+      // The chrome cuts a photo's background (free, on this device): the bar shows it busy.
+      if (m.t === 'bgBusy') setBgBusy((b) => ({ ...b, [m.slotId]: !!m.on }));
       // Parent owns the scroll (auto-height iframe) — it streams its viewport so
       // reveal-on-scroll can fire as sections come into view during preview.
       if (m.t === 'viewport') {
@@ -113,11 +121,17 @@ export default function StudioCanvas() {
     setVaOpen(false);
   }, [st && st.curPage, st && st.sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Crop mode ends if the slot's image disappears or preview starts
+  // Crop mode ends when preview starts (a slot whose photo is gone stops
+  // cropping by itself; a category photo with no site photo can be cropped).
   useEffect(() => {
     if (!cropTarget || !st) return;
-    if (st.preview || !(st.doc.assets || {})[cropTarget]) setCropTarget(null);
+    if (st.preview) setCropTarget(null);
   }, [cropTarget, st]);
+
+  // The photo bar closes on preview and on another page.
+  useEffect(() => {
+    setSelSlot(null);
+  }, [st && st.preview, st && st.curPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Report content height so the parent can size the iframe and own the scroll
   useEffect(() => {
@@ -160,6 +174,10 @@ export default function StudioCanvas() {
   // = it would show here but its end time has passed.
   const annWhere = { home: !fn && !sysKind && page.id === 'home', checkout: sysKind === 'checkout' };
   const annBar = annFor(doc, { ...annWhere, now: Date.now() });
+  // The link icon under a button's text while it is being edited (linkTarget.js).
+  const lkSec = lk && !preview ? (sections.find((x) => x.id === lk.sid) || (annBar && annBar.id === lk.sid ? annBar : null)) : null;
+  const lkT = lkSec ? linkTargetOf(lkSec, lk.k) : null;
+  const lkHost = lkT && lk.el.isConnected ? (lk.el.parentElement && lk.el.parentElement.childElementCount === 1 ? lk.el.parentElement : lk.el) : null;
   const annGone = !annBar && !!annFor(doc, annWhere) && annEnded(doc.ann, Date.now());
   const base = co('base', P);
   const brandText = (theme.brandMode ?? 'text') !== 'image';
@@ -354,11 +372,17 @@ export default function StudioCanvas() {
       setCropTarget: preview ? null : setCropTarget,
       onCrop: (slotId, val) => send('crop', { slotId, val }),
       uiLang: st.uiLang || 'en',
+      selSlot,
+      setSelSlot: preview ? null : setSelSlot,
+      siteAssets: doc.assets || {},
+      bgBusy,
     }}>
       <div
         ref={rootRef}
         {...(theme.lang === 'bn' ? { 'data-bn-site': '' } : {})}
         onClick={() => { setVaOpen(false); if (!preview) send('sel', { id: null }); }}
+        onFocusCapture={(e) => { const t = e.target; if (t && t.dataset && t.dataset.k) setLk({ el: t, sid: t.dataset.sid, k: t.dataset.k }); }}
+        onBlurCapture={(e) => { const t = e.target; setLk((cur) => (cur && cur.el === t ? null : cur)); }}
         style={{ background: P.bg, color: P.ink, fontFamily: F.b, overflow: 'hidden', minHeight: 400 }}
       >
         {/* Bangla letters join into one shape: tracking pulls them apart (same rule as the live site). */}
@@ -610,6 +634,16 @@ export default function StudioCanvas() {
           </div>
         )}
       </div>
+      {lkHost && (
+        <CanvasActionBar
+          anchor={lkHost}
+          actions={[{
+            key: 'link', icon: lkT.unset ? 'linkOff' : 'link', warn: lkT.unset,
+            tip: canvasCopy(lkT.unset ? 'Add link' : 'Change link', st.uiLang),
+            onClick: () => send('linkPick', { kind: lkT.kind, id: lk.sid, slide: lkT.slide || 0 }),
+          }]}
+        />
+      )}
     </ImgCtx.Provider>
   );
 }

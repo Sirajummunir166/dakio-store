@@ -39,6 +39,18 @@ const BN = {
   'Zoom in': 'বড় করুন',
   'Back to 100%': '১০০%-এ ফেরান',
   'Remove image': 'ছবি সরান',
+  // the small icon bars under a clicked photo or button (2026-12-15)
+  'Change photo': 'ছবি বদলান',
+  'Crop and zoom': 'ক্রপ ও জুম',
+  'Fill the frame': 'পুরো ফ্রেম ভরান',
+  'Show the whole photo': 'পুরো ছবি দেখান',
+  'Removing background…': 'ব্যাকগ্রাউন্ড সরানো হচ্ছে…',
+  'Remove background (free)': 'ব্যাকগ্রাউন্ড সরান (ফ্রি)',
+  'Remove photo': 'ছবি সরান',
+  'Click for photo tools · double-click to crop': 'ছবির টুল দেখতে ক্লিক করুন · ক্রপ করতে ডাবল ক্লিক',
+  'Click to add a photo': 'ছবি দিতে ক্লিক করুন',
+  'Change link': 'লিংক বদলান',
+  'Add link': 'লিংক দিন',
   // full-bleed hero height handle
   'Banner height': 'ব্যানারের উচ্চতা',
   'Drag to change the banner height · double-click to reset': 'টেনে ব্যানারের উচ্চতা বদলান · আগের মাপে ফেরাতে ডাবল-ক্লিক',

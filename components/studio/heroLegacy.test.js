@@ -38,8 +38,12 @@ test('existing heroes (no fit) draw exactly as on main', { skip: esbuild ? false
     });
     const B = await import(pathToFileURL(out).href);
     assert.equal(Object.keys(fixture.cases).length, CASES.length);
+    // Builder-only words and markers are not the banner's look: a photo's
+    // hover hint (2026-12-15: "Click for photo tools") and the text markers
+    // the link icon reads (data-sid / data-k) are left out of the compare.
+    const norm = (h) => String(h).replace(/ data-(sid|k)="[^"]*"/g, '').replace(/ title="Click [^"]*"/g, ' title=""');
     for (const c of CASES) {
-      assert.equal(drawCase(B, c), fixture.cases[c.key], c.key);
+      assert.equal(norm(drawCase(B, c)), norm(fixture.cases[c.key]), c.key);
     }
     // Sanity: the fixture really holds the old banner.
     assert.match(fixture.cases['photo {} computer live'], /height:580px/);
