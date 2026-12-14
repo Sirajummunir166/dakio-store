@@ -12,8 +12,7 @@ import { CartPage, CheckoutPage, AccountPage, sys10, checkoutPays } from './syst
 import { ServicesPage } from './system/ServicePages';
 import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceActions, MobileMenu, MenuIcon, NavDropdown } from './SiteHeaderParts';
 import { headerMenuTree } from './menuTree';
-import CanvasActionBar from './CanvasActionBar';
-import { linkTargetOf } from './linkTarget.js';
+import { ActionBar, LinkMarks } from './CanvasActionBar';
 import { canvasCopy } from './canvasCopy';
 
 const I = {
@@ -65,9 +64,7 @@ function ToolBtn({ d, sw = 2, title, onClick, disabled, danger }) {
 export default function StudioCanvas() {
   const [st, setSt] = useState(null); // {doc, curPage, device, preview, sel, building}
   const [cropTarget, setCropTarget] = useState(null);
-  const [selSlot, setSelSlot] = useState(null); // the photo whose icon bar shows
   const [bgBusy, setBgBusy] = useState({}); // slotId → true while its background is cut
-  const [lk, setLk] = useState(null); // the button text being edited: { el, sid, k } (its link icon)
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [revealed, setRevealed] = useState({}); // secId → true once scrolled into view (preview)
@@ -128,10 +125,6 @@ export default function StudioCanvas() {
     if (st.preview) setCropTarget(null);
   }, [cropTarget, st]);
 
-  // The photo bar closes on preview and on another page.
-  useEffect(() => {
-    setSelSlot(null);
-  }, [st && st.preview, st && st.curPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Report content height so the parent can size the iframe and own the scroll
   useEffect(() => {
@@ -174,10 +167,8 @@ export default function StudioCanvas() {
   // = it would show here but its end time has passed.
   const annWhere = { home: !fn && !sysKind && page.id === 'home', checkout: sysKind === 'checkout' };
   const annBar = annFor(doc, { ...annWhere, now: Date.now() });
-  // The link icon under a button's text while it is being edited (linkTarget.js).
-  const lkSec = lk && !preview ? (sections.find((x) => x.id === lk.sid) || (annBar && annBar.id === lk.sid ? annBar : null)) : null;
-  const lkT = lkSec ? linkTargetOf(lkSec, lk.k) : null;
-  const lkHost = lkT && lk.el.isConnected ? (lk.el.parentElement && lk.el.parentElement.childElementCount === 1 ? lk.el.parentElement : lk.el) : null;
+  // The link icon under every button (LinkMarks): which section a text is in.
+  const findSec = (id) => sections.find((x) => x.id === id) || (annBar && annBar.id === id ? annBar : null);
   const annGone = !annBar && !!annFor(doc, annWhere) && annEnded(doc.ann, Date.now());
   const base = co('base', P);
   const brandText = (theme.brandMode ?? 'text') !== 'image';
@@ -330,6 +321,19 @@ export default function StudioCanvas() {
                 </>
               );
             })()}
+            {/* Hover: the section's name and two icons that open the side panel
+                on Content or Style (a click on its empty space opens Content). */}
+            {!preview && !isSel && (
+              <ActionBar
+                className="st-htag"
+                name={glob === 'ann' ? 'Announcement bar' : glob ? 'Footer' : name}
+                style={{ position: 'absolute', top: 8, left: 8, zIndex: 22 }}
+                actions={[
+                  { key: 'content', icon: 'pencil', tip: canvasCopy('Edit content', st.uiLang), onClick: () => send('sel', { id: sec.id, tab: 'content' }) },
+                  { key: 'style', icon: 'palette', tip: canvasCopy('Edit style', st.uiLang), onClick: () => send('sel', { id: sec.id, tab: 'style' }) },
+                ]}
+              />
+            )}
             {isSel && (
               <>
                 <div style={{ position: 'absolute', top: 8, left: 8, zIndex: 22, padding: '4px 10px', borderRadius: 99, background: '#1A1D12', color: '#C6F035', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 10.5, fontWeight: 800, letterSpacing: '0.6px', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -372,8 +376,6 @@ export default function StudioCanvas() {
       setCropTarget: preview ? null : setCropTarget,
       onCrop: (slotId, val) => send('crop', { slotId, val }),
       uiLang: st.uiLang || 'en',
-      selSlot,
-      setSelSlot: preview ? null : setSelSlot,
       siteAssets: doc.assets || {},
       bgBusy,
     }}>
@@ -381,8 +383,6 @@ export default function StudioCanvas() {
         ref={rootRef}
         {...(theme.lang === 'bn' ? { 'data-bn-site': '' } : {})}
         onClick={() => { setVaOpen(false); if (!preview) send('sel', { id: null }); }}
-        onFocusCapture={(e) => { const t = e.target; if (t && t.dataset && t.dataset.k) setLk({ el: t, sid: t.dataset.sid, k: t.dataset.k }); }}
-        onBlurCapture={(e) => { const t = e.target; setLk((cur) => (cur && cur.el === t ? null : cur)); }}
         style={{ background: P.bg, color: P.ink, fontFamily: F.b, overflow: 'hidden', minHeight: 400 }}
       >
         {/* Bangla letters join into one shape: tracking pulls them apart (same rule as the live site). */}
@@ -634,14 +634,12 @@ export default function StudioCanvas() {
           </div>
         )}
       </div>
-      {lkHost && (
-        <CanvasActionBar
-          anchor={lkHost}
-          actions={[{
-            key: 'link', icon: lkT.unset ? 'linkOff' : 'link', warn: lkT.unset,
-            tip: canvasCopy(lkT.unset ? 'Add link' : 'Change link', st.uiLang),
-            onClick: () => { const it = lk; it.el.blur(); send('linkPick', { kind: lkT.kind, id: it.sid, slide: lkT.slide || 0 }); },
-          }]}
+      {!preview && (
+        <LinkMarks
+          rootRef={rootRef}
+          find={findSec}
+          uiLang={st.uiLang}
+          onPick={(m) => send('linkPick', { kind: m.kind, id: m.sid, slide: m.slide || 0 })}
         />
       )}
     </ImgCtx.Provider>

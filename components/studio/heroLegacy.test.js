@@ -41,7 +41,27 @@ test('existing heroes (no fit) draw exactly as on main', { skip: esbuild ? false
     // Builder-only words and markers are not the banner's look: a photo's
     // hover hint (2026-12-15: "Click for photo tools") and the text markers
     // the link icon reads (data-sid / data-k) are left out of the compare.
-    const norm = (h) => String(h).replace(/ data-(sid|k)="[^"]*"/g, '').replace(/ title="Click [^"]*"/g, ' title=""');
+    // The photo's builder icons (data-studio-tools, 2026-12-15) and the old
+    // recenter badge they took in are left out too.
+    const dropTools = (h) => {
+      let out = h;
+      for (let i = out.indexOf('<div data-studio-tools'); i >= 0; i = out.indexOf('<div data-studio-tools')) {
+        let depth = 0;
+        let j = i;
+        const re = /<div\b|<\/div>/g;
+        re.lastIndex = i;
+        for (let m = re.exec(out); m; m = re.exec(out)) {
+          depth += m[0] === '</div>' ? -1 : 1;
+          if (depth === 0) { j = m.index + 6; break; }
+        }
+        out = out.slice(0, i) + out.slice(j);
+      }
+      return out;
+    };
+    const norm = (h) => dropTools(String(h))
+      .replace(/<div title="This photo[^>]*>[^<]*<\/div>/g, '')
+      .replace(/ data-(sid|k)="[^"]*"/g, '')
+      .replace(/ title="(Click |Double-click )[^"]*"/g, '');
     for (const c of CASES) {
       assert.equal(norm(drawCase(B, c)), norm(fixture.cases[c.key]), c.key);
     }

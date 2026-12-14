@@ -1,4 +1,5 @@
 import StudioCanvas from '@/components/studio/StudioCanvas';
+import { BAR_CSS } from '@/components/studio/barCss';
 
 // Store Studio canvas — rendered ONLY inside the studio chrome iframe (dakio-merchant).
 // Shoppers never reach this route; it renders nothing without a bridge parent.
@@ -39,7 +40,9 @@ export default function StudioCanvasPage() {
         .st-endzone:hover { opacity:1; }
         .st-tbtn:hover { background:rgba(198,240,53,0.16); }
         .st-tbtn-danger:hover { background:rgba(176,58,46,0.35); }
-      `}</style>
+        .st-htag { opacity:0; pointer-events:none; transition:opacity .12s ease; }
+        .st-sec:hover .st-htag { opacity:1; pointer-events:auto; }
+      ` + BAR_CSS}</style>
       <StudioCanvas />
     </>
   );

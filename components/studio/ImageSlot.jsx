@@ -1,18 +1,18 @@
 'use client';
-import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { send } from './bridge';
 import { canvasCopy } from './canvasCopy';
 import { optImg, optSrcSet } from './imageDelivery';
 import { zoomOutLayout } from './cropLayout.js';
-import CanvasActionBar from './CanvasActionBar';
+import { ActionBar } from './CanvasActionBar';
 
 // Shared image-slot context: crops (slotId → {x,y,z}) applied everywhere the
 // slot renders, plus the crop-editor wiring (canvas edit mode only).
 // x/y = object-position percentages (0–100), z = zoom (1–4).
-// selSlot / setSelSlot: the photo clicked in the builder, which shows the
-// small icon bar under it (one at a time); siteAssets: the site's own photos
-// (a photo that only falls back to a category's has nothing to remove).
-export const ImgCtx = createContext({ crops: {}, cropTarget: null, setCropTarget: null, onCrop: null, uiLang: 'en', selSlot: null, setSelSlot: null, siteAssets: null, bgBusy: null });
+// siteAssets: the site's own photos (a photo that only falls back to a
+// category's has nothing to remove); bgBusy: slotId → true while its
+// background is being cut.
+export const ImgCtx = createContext({ crops: {}, cropTarget: null, setCropTarget: null, onCrop: null, uiLang: 'en', siteAssets: null, bgBusy: null });
 
 // Fit: the zoom that shows the whole photo inside a cover frame (the photo's
 // and the frame's shapes), or null when they are already about the same.
@@ -62,8 +62,10 @@ function ratioNum(aspect) {
 }
 
 // Image slot — stable slotId keyed into doc.assets (shared ids stay in sync, e.g. st-brand-logo).
-// Click opens a file picker in edit mode; the image travels to the chrome as a data URL and
-// comes back through the doc. Double-click a filled slot to set its focus & crop:
+// In the builder its icons (bottom left, always shown) add, change, crop, fit,
+// cut the background or remove the photo; a click on the photo itself selects
+// its section. A new photo travels to the chrome as a data URL and comes back
+// through the doc. Double-click a filled slot to set its focus & crop:
 // drag to recompose, scroll to zoom, Esc (or Done) to finish. Absolute-fills its parent.
 //
 // aspect ('w/h', e.g. '4/5') + hint (short recommended-shape copy) are the size-guide: shown
@@ -71,7 +73,7 @@ function ratioNum(aspect) {
 // flag a photo whose native shape doesn't match this frame so they can recenter before
 // publishing rather than discover the crop on the live site.
 // removable: kept for callers; since 2026-12-15 every site photo can be
-// removed from its icon bar (click the photo), so the old × is gone.
+// removed from its icons, so the old × is gone.
 // sizes / priority (live store only): how wide the slot is on screen, so the
 // browser downloads the right size from the srcset (imageDelivery.js), and
 // whether it is above the fold (the hero loads at once; everything else lazily).
@@ -83,13 +85,13 @@ function ratioNum(aspect) {
 export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false, backdrop = false, onNat = null }) {
   const inputRef = useRef(null);
   const boxRef = useRef(null);
-  const barRef = useRef(null);
-  const inst = useId();
   const img = useContext(ImgCtx);
   const src = assets && assets[slotId];
   const crop = (img.crops || {})[slotId];
   const cropping = !preview && img.cropTarget === slotId && !!src;
-  const barOn = !preview && !cropping && !!src && !!img.setSelSlot && img.selSlot === inst;
+  // The builder (not the live site, not preview): the photo's icons show,
+  // always, inside it at the bottom left.
+  const tools = !preview && !cropping && !!img.setCropTarget;
   const [draft, setDraft] = useState(null);
   const [nat, setNat] = useState(null);
   const dragRef = useRef(null);
@@ -144,28 +146,9 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
     img.setCropTarget && img.setCropTarget(null);
   };
 
-  const pick = (e) => {
-    if (preview || cropping) return;
-    e.stopPropagation();
-    // A filled photo is selected (its icon bar shows); an empty one asks for a file.
-    if (src && img.setSelSlot) { img.setSelSlot(barOn ? null : inst); return; }
-    inputRef.current && inputRef.current.click();
-  };
-
-  // The bar closes on a click anywhere else, or Esc.
-  useEffect(() => {
-    if (!barOn) return undefined;
-    const away = (ev) => {
-      const t = ev.target;
-      if ((boxRef.current && boxRef.current.contains(t)) || (barRef.current && barRef.current.contains(t))) return;
-      img.setSelSlot && img.setSelSlot(null);
-    };
-    const kd = (ev) => { if (ev.key === 'Escape') img.setSelSlot && img.setSelSlot(null); };
-    window.addEventListener('pointerdown', away, true);
-    window.addEventListener('keydown', kd);
-    return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', kd); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [barOn]);
+  // A click on a photo selects its section (the side panel opens), like a
+  // click anywhere in a section; the photo's own actions are its icons.
+  const pick = () => { if (inputRef.current) inputRef.current.click(); };
 
   const onFile = (e) => {
     const file = e.target.files && e.target.files[0];
@@ -231,31 +214,31 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
   // Builder guidance in the merchant's UI language (SST-27)
   const tx = (s) => canvasCopy(s, img.uiLang);
 
-  // The photo's icon bar (CanvasActionBar): change, crop, fit, remove
+  // The photo's icons (ActionBar): change, crop, fit, remove
   // background, remove. Fit shows only where the photo's shape differs from a
   // cover frame; Remove only for the site's own photo (not a category's).
   const barActions = () => {
+    if (!src) return [{ key: 'add', icon: 'plus', tip: tx('Add a photo'), onClick: pick }];
     const zWhole = fit === 'cover' ? wholeZoom(nat, box) : null;
     const whole = !!crop && typeof crop.z === 'number' && crop.z < 1;
     const own = !!(img.siteAssets && img.siteAssets[slotId]);
     const busy = !!(img.bgBusy && img.bgBusy[slotId]);
-    const close = () => img.setSelSlot && img.setSelSlot(null);
     return [
-      { key: 'change', icon: 'photo', tip: tx('Change photo'), onClick: () => inputRef.current && inputRef.current.click() },
-      ...(img.setCropTarget ? [{ key: 'crop', icon: 'crop', tip: tx('Crop and zoom'), onClick: () => { close(); img.setCropTarget(slotId); } }] : []),
+      { key: 'change', icon: 'photo', tip: tx('Change photo'), onClick: pick },
+      { key: 'crop', icon: 'crop', tip: tx('Crop and zoom'), onClick: () => img.setCropTarget(slotId) },
       ...((zWhole || whole) && img.onCrop ? [{
         key: 'fit', icon: whole ? 'fill' : 'whole', tip: tx(whole ? 'Fill the frame' : 'Show the whole photo'),
         onClick: () => img.onCrop(slotId, whole ? { x: 50, y: 50, z: 1 } : { x: 50, y: 50, z: zWhole }),
       }] : []),
       { key: 'bg', icon: 'wand', tip: tx(busy ? 'Removing background…' : 'Remove background (free)'), busy, onClick: () => send('imgBg', { slotId, src }) },
-      ...(own ? ['sep', { key: 'remove', icon: 'trash', tip: tx('Remove photo'), onClick: () => { close(); send('imgDel', { slotId }); } }] : []),
+      ...(own ? ['sep', { key: 'remove', icon: 'trash', tip: tx('Remove photo'), onClick: () => send('imgDel', { slotId }) }] : []),
     ];
   };
 
   return (
     <div
       ref={boxRef}
-      onClick={cropping ? (e) => e.stopPropagation() : pick}
+      onClick={cropping ? (e) => e.stopPropagation() : undefined}
       onDoubleClick={onDblClick}
       onPointerDown={onPointerDown}
       style={{
@@ -263,7 +246,7 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
         cursor: cropping ? 'grab' : preview ? 'default' : 'pointer',
         ...(cropping ? { touchAction: 'none' } : {}),
       }}
-      title={preview || cropping || barOn ? undefined : tx(src && img.setSelSlot ? 'Click for photo tools · double-click to crop' : 'Click to add a photo')}
+      title={preview || cropping || !src ? undefined : tx('Double-click to crop')}
     >
       {src && backdrop && (
         <img
@@ -304,14 +287,19 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
           <div>{tx(hint || placeholder)}</div>
         </div>
       )}
-      {!preview && !cropping && mismatch && (
-        <div
-          onClick={(e) => { e.stopPropagation(); img.setCropTarget && img.setCropTarget(slotId); }}
-          onPointerDown={(e) => e.stopPropagation()}
-          title={tx("This photo's shape doesn't match this frame — click to recenter")}
-          style={{ position: 'absolute', bottom: 8, left: 8, zIndex: 2, padding: '5px 10px', borderRadius: 99, background: '#B07A2A', color: '#fff', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 10, fontWeight: 800, letterSpacing: '0.3px', cursor: 'pointer', boxShadow: '0 6px 16px rgba(20,22,14,0.3)' }}
-        >
-          {tx('⚠ Recenter photo')}
+      {tools && (
+        <div data-studio-tools="" style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
+          <ActionBar inline actions={barActions()} />
+          {mismatch && (
+            <div
+              onClick={(e) => { e.stopPropagation(); img.setCropTarget(slotId); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              title={tx("This photo's shape doesn't match this frame — click to recenter")}
+              style={{ padding: '4px 9px', borderRadius: 99, background: '#B07A2A', color: '#fff', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 10, fontWeight: 800, letterSpacing: '0.3px', cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 6px 16px rgba(20,22,14,0.3)' }}
+            >
+              {tx('⚠ Recenter photo')}
+            </div>
+          )}
         </div>
       )}
       {cropping && (
@@ -347,8 +335,6 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
           </div>
         </>
       )}
-      {barOn && <CanvasActionBar anchor={boxRef.current} actions={barActions()} barRef={barRef} />}
-      {barOn && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, outline: '1.5px solid #C6F035', outlineOffset: -1.5, pointerEvents: 'none', zIndex: 2 }} />}
       {!preview && (
         <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" style={{ display: 'none' }} onChange={onFile} onClick={(e) => e.stopPropagation()} />
       )}
