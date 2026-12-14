@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { autoOn, bareBanner, btnsShown, extraSlides, heroSlides, isSlider, slideImgId, slidePropKey, slideProps, slideSecs, stepSlide, textShown } from './heroSlides.js';
+import { BASE_K, autoOn, bareBanner, btnsShown, extraSlides, fitArOf, heroSlides, isSlider, moveSlide, slideImgId, slideList, slidePropKey, slideProps, slideSecs, stepSlide, textShown, writeSlides } from './heroSlides.js';
 
 const sec = (props, v = 'bleed') => ({ id: 's1', type: 'hero', v, props });
 
@@ -24,7 +24,7 @@ test('extra slides: own words, own link, own photo; shared look', () => {
   assert.equal(s[1].props.txtOff, undefined, 'nor its hide switches');
   assert.equal(s[1].props.h, 600);
   assert.equal(s[1].props.fit, true);
-  assert.equal(s[1].props.ar, 2);
+  assert.equal(s[1].props.ar, undefined, 'each slide has its own photo shape');
   assert.equal(s[1].props.badgeOn, true);
   assert.equal(s[1].props.slides, undefined);
   assert.equal(s[2].props.btnOff, true);
@@ -40,6 +40,8 @@ test('edit keys: slide 1 writes the section, others a path', () => {
   assert.equal(slidePropKey(0, 'head'), 'head');
   assert.deepEqual(slidePropKey(2, 'head'), ['slides', 1, 'head']);
   assert.equal(slideImgId('x', null), 'st-hero-x');
+  assert.equal(slideImgId('x', BASE_K), 'st-hero-x');
+  assert.equal(slideImgId('x', 'a'), 'st-hero-x-a');
 });
 
 test('auto play and time per slide', () => {
@@ -67,4 +69,51 @@ test('stepping wraps both ways', () => {
   assert.equal(stepSlide(0, -1, 3), 2);
   assert.equal(stepSlide(5, 0, 3), 2);
   assert.equal(stepSlide(0, 1, 0), 0);
+});
+
+test('photos follow their slide: remove slide 1, move slides', () => {
+  const p = { head: 'One', ar: 2, cta: 'Buy', h: 600, fit: true, badgeOn: true, slides: [{ k: 'a', head: 'Two', ar: 1.5 }, { k: 'b', head: 'Three', txtOff: true }] };
+  const list = slideList(p);
+  assert.deepEqual(list.map((x) => x.k), [BASE_K, 'a', 'b']);
+  assert.equal(list[0].h, undefined, 'shared props stay on the section');
+
+  // Remove slide 1: slide 2 takes first place with its own photo key.
+  const q = { ...p };
+  writeSlides(q, list.slice(1));
+  assert.equal(q.k, 'a');
+  assert.equal(q.head, 'Two');
+  assert.equal(q.ar, 1.5);
+  assert.equal(q.cta, undefined, 'slide 1 words go with it');
+  assert.equal(q.h, 600);
+  assert.equal(q.fit, true);
+  assert.equal(q.badgeOn, true);
+  assert.deepEqual(q.slides, [{ k: 'b', head: 'Three', txtOff: true }]);
+  const s = heroSlides({ id: 'h', props: q });
+  assert.deepEqual(s.map((x) => x.imgId), ['st-hero-h-a', 'st-hero-h-b']);
+
+  // Move slide 3 to the front: the old first keeps its photo under key 0.
+  const r = { ...p };
+  writeSlides(r, moveSlide(list, 2, 0));
+  assert.equal(r.k, 'b');
+  assert.equal(r.txtOff, true);
+  assert.deepEqual(r.slides.map((x) => x.k), [BASE_K, 'a']);
+  assert.deepEqual(heroSlides({ id: 'h', props: r }).map((x) => x.imgId), ['st-hero-h-b', 'st-hero-h', 'st-hero-h-a']);
+  // And back: no key left on the section.
+  writeSlides(r, moveSlide(slideList(r), 1, 0));
+  assert.equal(r.k, undefined);
+  assert.equal(r.head, 'One');
+
+  // One slide left: no slides list.
+  const one = { ...p };
+  writeSlides(one, [list[1]]);
+  assert.equal(one.slides, undefined);
+  assert.equal(isSlider(one), false);
+  assert.deepEqual(moveSlide(list, 0, 9).map((x) => x.k), [BASE_K, 'a', 'b']);
+});
+
+test('fitted slider: the tallest photo sets the shape', () => {
+  const slides = heroSlides({ id: 'h', props: { ar: 2.4, slides: [{ k: 'a', ar: 1.2 }, { k: 'b', ar: 0.5 }, { k: 'c', ar: 3 }] } });
+  assert.equal(fitArOf(slides, { 'st-hero-h': 1, 'st-hero-h-a': 1, 'st-hero-h-c': 1 }), 1.2, 'a slide with no photo does not count');
+  assert.equal(fitArOf(slides, {}), null);
+  assert.equal(fitArOf(slides, { 'st-hero-h-b': 1 }), 0.5);
 });

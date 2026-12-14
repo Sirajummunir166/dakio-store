@@ -9,7 +9,7 @@ import { send } from '../bridge';
 import { siteText } from '../siteText';
 import { baseStyles, sx } from '../theme';
 import { BadgeChip, Cta2Btn, TrustRow } from '../blocks';
-import { autoOn, bareBanner, btnsShown, heroSlides, slidePropKey, slideSecs, stepSlide, textShown } from '../heroSlides';
+import { autoOn, bareBanner, btnsShown, fitArOf, heroSlides, slideImgId, slidePropKey, slideSecs, stepSlide, textShown } from '../heroSlides';
 
 // Hero — split (text + image), bleed (full-bleed image with scrim) or min (centered) variants.
 // With more than one slide (props.slides, heroSlides.js) it is a slider: each
@@ -41,7 +41,7 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
   const split = sec.v === 'split';
   const bleed = sec.v === 'bleed';
   const min = sec.v === 'min';
-  const imgId = slide ? slide.imgId : 'st-hero-' + sec.id;
+  const imgId = slide ? slide.imgId : slideImgId(sec.id, p.k);
 
   // Full-bleed height: saved per device (h / hm, heroHeight.js); while the
   // builder's handle is dragged, `draft` is drawn instead. A draft ends when
@@ -59,8 +59,10 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
   const [natSrc, setNatSrc] = useState(src);
   if (natSrc !== src) { setNatSrc(src); setNatAr(null); }
   const storedAr = cleanAr(p.ar);
-  const ar = storedAr ?? natAr;
-  const fitting = bleed && fitOn(p) && !!src && ar != null;
+  // A slider with "Fit height to photo" takes its tallest photo's shape on every slide.
+  const ar = slide && slide.fitAr != null ? slide.fitAr : (storedAr ?? natAr);
+  // In a fitted slider a slide with no photo yet still takes the slider's shape.
+  const fitting = bleed && fitOn(p) && ar != null && (!!src || !!(slide && slide.fitAr != null));
 
   const [draft, setDraft] = useState(null);
   const sig = fitting ? 'fit:' + ar : 'h:' + savedH;
@@ -78,10 +80,16 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
   // reports the drawn size for the Inspector's read-out.
   const edit = bleed && !ctx.isPublic && !preview && active;
   const fitAsked = fitOn(p);
+  // Each slide stores its own photo's shape (props.ar, or the slide's ar),
+  // a little apart so two slides' writes never start from the same doc.
+  const arKey = slide ? slidePropKey(slide.i, 'ar') : 'ar';
+  const slideAt = slide ? slide.i : 0;
   useEffect(() => {
-    if (!first || !bleed || !fitAsked || ctx.isPublic || !src || natAr == null) return;
-    if (!sameAr(p.ar, natAr)) send('prop', { id: sec.id, key: 'ar', val: natAr });
-  }, [first, bleed, fitAsked, ctx.isPublic, src, natAr, p.ar, sec.id]);
+    if (!bleed || !fitAsked || ctx.isPublic || !src || natAr == null) return undefined;
+    if (sameAr(p.ar, natAr)) return undefined;
+    const t = setTimeout(() => send('prop', { id: sec.id, key: arKey, val: natAr }), slideAt * 160);
+    return () => clearTimeout(t);
+  }, [bleed, fitAsked, ctx.isPublic, src, natAr, p.ar, sec.id, slideAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const mediaRef = useRef(null);
   const [boxH, setBoxH] = useState(null);
   useEffect(() => {
@@ -160,12 +168,16 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
         const scope = fitScope(slide && slide.k ? sec.id + '-' + slide.k : sec.id);
         const css = draft != null ? '' : heroFitCss(scope, ar, mob, { fg: c.fg, sub: c.sub, eyebrow: accCol, acc: accCol, btnBg: base.B.bg, btnFg: base.B.fg }, padX);
         return (
-          <div className={'hf ' + scope} data-hero-fit="" onClick={bareLink} style={{ containerType: 'inline-size', position: 'relative', ...(bareLink ? { cursor: 'pointer' } : {}) }}>
+          <div className={'hf ' + scope} data-hero-fit="" onClick={bareLink} style={{ containerType: 'inline-size', position: 'relative', ...(bareLink ? { cursor: 'pointer' } : {}), ...(slide ? { height: '100%' } : {}) }}>
             {css ? <style>{css}</style> : null}
-            <div className="hf-g" style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', background: c.bg }}>
+            {/* In a slider every slide fills the slider's height: a slide with its
+                words under the photo sets it, and a slide without words grows its
+                photo area (the photo shown whole, soft blurred fill) instead of
+                leaving an empty band. */}
+            <div className="hf-g" style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', background: c.bg, ...(slide ? { height: '100%' } : {}) }}>
               <div ref={mediaRef} className="hf-m" style={{ gridArea: '1 / 1', position: 'relative', overflow: 'hidden', minWidth: 0 }}>
                 <div style={{ position: 'absolute', inset: 0 }}>
-                  <ImageSlot slotId={imgId} assets={assets} fit="contain" backdrop onNat={(w, h) => setNatAr(ratioOf(w, h))} placeholder="Full-bleed hero image" preview={preview} priority={first} hint={'The banner takes your photo\'s shape, so the whole photo shows. Any size works.'} />
+                  <ImageSlot slotId={imgId} assets={assets} fit="contain" backdrop onNat={(w, h) => setNatAr(ratioOf(w, h))} placeholder="Full-bleed hero image" preview={preview} priority={first} hint={'The banner is as tall as your photo, so the whole photo shows. Any size works.'} />
                 </div>
                 {!bare && <div className="hf-scrim" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(12,13,9,0.72), rgba(12,13,9,0.08) 60%)', pointerEvents: 'none' }} />}
                 {edit && <HeroResize secId={sec.id} imgId={imgId} mob={mob} saved={boxH ?? savedH} draft={draft} setDraft={setDraft} sel={!!ctx.isSel} fitting other={{ key: heroHeightRange(!mob).key, val: manualFromFit(ar, mob ? HERO_REF_W.desk : HERO_REF_W.mob, !mob) }} />}
@@ -194,7 +206,7 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
       {bleed && !fitDraw && (
         <div ref={mediaRef} style={sx(bleedWrap + (bareLink ? 'cursor:pointer;' : ''))} onClick={bareLink}>
           <div style={{ position: 'absolute', inset: 0 }}>
-            <ImageSlot slotId={imgId} assets={assets} fit="cover" onNat={(w, h) => setNatAr(ratioOf(w, h))} placeholder="Full-bleed hero image" preview={preview} priority={first} hint={fitAsked ? 'The banner takes your photo\'s shape, so the whole photo shows. Any size works.' : 'Wide landscape, at least 1800px wide, ~' + bleedH + 'px tall. Center the subject — very wide screens crop the sides.'} />
+            <ImageSlot slotId={imgId} assets={assets} fit="cover" onNat={(w, h) => setNatAr(ratioOf(w, h))} placeholder="Full-bleed hero image" preview={preview} priority={first} hint={fitAsked ? 'The banner is as tall as your photo, so the whole photo shows. Any size works.' : 'Wide landscape, at least 1800px wide, ~' + bleedH + 'px tall. Center the subject — very wide screens crop the sides.'} />
           </div>
           {!bare && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(12,13,9,0.72), rgba(12,13,9,0.08) 60%)', pointerEvents: 'none' }} />}
           {!bare && (
@@ -300,6 +312,7 @@ function HeroSlider({ sec, ctx, slides }) {
 
   const { c } = baseStyles(sec, ctx);
   const tx = siteText(ctx.theme?.lang);
+  const fitAr = bleed && p.fit === true ? fitArOf(slides, ctx.assets) : null;
   const dotOn = bleed ? '#FFFFFF' : c.fg;
   const dotOff = bleed ? 'rgba(255,255,255,0.5)' : 'color-mix(in srgb, ' + c.fg + ' 28%, transparent)';
   const arrow = (side) => (
@@ -343,7 +356,7 @@ function HeroSlider({ sec, ctx, slides }) {
               data-hero-slide={s.i}
               style={{ gridArea: '1 / 1', minWidth: 0, position: 'relative', zIndex: on ? 1 : 0, opacity: on ? 1 : 0, pointerEvents: on ? 'auto' : 'none', transition: still ? 'none' : 'opacity 0.7s ease' }}
             >
-              <HeroSlide sec={sec} ctx={ctx} slide={{ ...s, active: on }} />
+              <HeroSlide sec={sec} ctx={ctx} slide={{ ...s, active: on, fitAr }} />
             </div>
           );
         })}

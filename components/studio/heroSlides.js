@@ -6,11 +6,17 @@
 //
 // Slides: slide 1 is the section itself (its own props and its photo,
 // 'st-hero-<id>'), so every hero made before this draws exactly as before.
-// More slides live in props.slides = [{ k, eyebrow, head, sub, cta, to,
-// txtOff, btnOff }], each with its own photo 'st-hero-<id>-<k>' (k is a
-// stable key, so removing a slide never moves another's photo). Everything
-// else (layout, height, "Match image shape", badge, second button, trust row,
-// background) belongs to the section and is shared by every slide.
+// More slides live in props.slides = [{ k, eyebrow, head, sub, cta, to, ar,
+// txtOff, btnOff }], each with its own photo 'st-hero-<id>-<k>'. A photo
+// belongs to its slide's key, never to a position: removing or moving a slide
+// rewrites the props only. The slide in first place keeps its key in props.k;
+// key '0' (or none) is the section's own photo 'st-hero-<id>', so when the
+// first slide moves down it is stored with k: '0'. ar is each slide's photo
+// width ÷ height. Everything else (layout, height, "Fit height to photo",
+// badge, second button, trust row, background) belongs to the section and is
+// shared by every slide.
+// With "Fit height to photo" on, a slider is as tall as its tallest photo
+// (fitArOf), the same on every slide, so the page never jumps as it moves on.
 // A hero with at least one extra slide is a slider: it moves on by itself
 // every props.secs seconds (2 to 15, default 5) unless props.auto is false.
 //
@@ -20,7 +26,11 @@
 // the whole banner becomes the link.
 
 // The props each slide has of its own.
-export const SLIDE_KEYS = ['eyebrow', 'head', 'sub', 'cta', 'to', 'txtOff', 'btnOff'];
+export const SLIDE_KEYS = ['k', 'eyebrow', 'head', 'sub', 'cta', 'to', 'ar', 'txtOff', 'btnOff'];
+// The props a new slide copies from the one in view (not its key or its photo's shape).
+export const SLIDE_COPY_KEYS = ['eyebrow', 'head', 'sub', 'cta', 'to', 'txtOff', 'btnOff'];
+// The key of the section's own photo, 'st-hero-<id>'.
+export const BASE_K = '0';
 // Slides in all, the section's own included.
 export const SLIDES_MAX = 8;
 export const SLIDE_SECS = { min: 2, max: 15, def: 5 };
@@ -42,7 +52,7 @@ export function isSlider(p) {
 }
 
 export function slideImgId(secId, k) {
-  return k ? 'st-hero-' + secId + '-' + k : 'st-hero-' + secId;
+  return k && k !== BASE_K ? 'st-hero-' + secId + '-' + k : 'st-hero-' + secId;
 }
 
 // The props slide i draws with: the section's own for slide 0; for the others
@@ -69,7 +79,8 @@ export function slidePropKey(i, k) {
 // Every slide, ready to draw: { i, k, props, imgId }.
 export function heroSlides(sec) {
   const p = (sec && sec.props) || {};
-  const out = [{ i: 0, k: null, props: p, imgId: slideImgId(sec.id, null) }];
+  const k0 = typeof p.k === 'string' && p.k ? p.k : BASE_K;
+  const out = [{ i: 0, k: k0, props: p, imgId: slideImgId(sec.id, k0) }];
   extraSlides(p).forEach((s, j) => out.push({ i: j + 1, k: s.k, props: slideProps(p, j + 1), imgId: slideImgId(sec.id, s.k) }));
   return out;
 }
@@ -100,4 +111,48 @@ export function bareBanner(p, v) {
 export function stepSlide(cur, d, n) {
   if (!(n > 0)) return 0;
   return (((cur + d) % n) + n) % n;
+}
+
+// The slides as plain objects, in order: the first from the section's own
+// props (its key BASE_K when it has none), then props.slides.
+export function slideList(p) {
+  const first = {};
+  for (const k of SLIDE_KEYS) if (p && p[k] !== undefined) first[k] = p[k];
+  if (!first.k) first.k = BASE_K;
+  return [first, ...extraSlides(p).map((x) => ({ ...x }))];
+}
+
+// Write a slide list back into a section's props (mutates props): the first
+// slide's own props onto the section, the rest into props.slides.
+export function writeSlides(props, list) {
+  const [first, ...rest] = list;
+  for (const k of SLIDE_KEYS) {
+    if (first && first[k] !== undefined && !(k === 'k' && first[k] === BASE_K)) props[k] = first[k];
+    else delete props[k];
+  }
+  if (rest.length) props.slides = rest.map((x) => ({ ...x }));
+  else delete props.slides;
+  return props;
+}
+
+// Move the slide at `from` to `to` (both 0-based), as a new list.
+export function moveSlide(list, from, to) {
+  const out = list.slice();
+  if (from < 0 || from >= out.length || to < 0 || to >= out.length || from === to) return out;
+  const [x] = out.splice(from, 1);
+  out.splice(to, 0, x);
+  return out;
+}
+
+// "Fit height to photo" on a slider: the shape of its tallest photo (the
+// smallest width ÷ height among slides with a photo and a known shape), so
+// every slide is the same height. null when none is known yet.
+export function fitArOf(slides, assets) {
+  let min = null;
+  for (const s of slides || []) {
+    const r = Number(s && s.props && s.props.ar);
+    if (!assets || !assets[s.imgId] || !Number.isFinite(r) || r < 0.1 || r > 10) continue;
+    if (min == null || r < min) min = r;
+  }
+  return min;
 }

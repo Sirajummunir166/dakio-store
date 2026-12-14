@@ -75,6 +75,12 @@ test('hero slider and hide switches', { skip: esbuild ? false : 'esbuild is not 
     assert.equal((h.match(/aria-label="Slide \d"/g) || []).length, 3);
     assert.equal((h.match(/aria-hidden="true" inert=""/g) || []).length, 2, 'two hidden slides');
     assert.match(h, /aria-label="Next slide"/);
+
+    // "Fit height to photo" on a slider: every slide takes the tallest photo's
+    // shape (here slide 2's 1.5:1), so the slider never changes height.
+    h = drawCase(B, { props: { fit: true, ar: 3, slides: [{ k: 'a', head: 'Tall one', ar: 1.5 }, { k: 'b', ar: 2.5, txtOff: true, btnOff: true }] }, img: true, moreAssets: { 'st-hero-h1-a': 'https://x.test/a.jpg', 'st-hero-h1-b': 'https://x.test/b.jpg' }, mob: false, mode: 'live' });
+    assert.equal((h.match(/aspect-ratio:1\.5/g) || []).length, 3, 'all three slides share the tallest shape');
+    assert.doesNotMatch(h, /aspect-ratio:3[;"]/);
   } finally {
     done();
   }

@@ -26,7 +26,7 @@ export function drawCase(B, c) {
   const { Hero, ImgCtx, resolveTheme, renderToStaticMarkup, createElement } = B;
   const sec = { id: 'h1', type: 'hero', v: c.v || 'bleed', props: { eyebrow: 'New season', head: 'Made for the monsoon', cta: 'Shop now', cta2On: true, cta2: 'Our story', trustOn: true, trust: ['Cash on delivery', 'Free exchange'], badgeOn: true, badge: 'New', bg: 'base', ...c.props } };
   const live = c.mode === 'live';
-  const ctx = { ...resolveTheme({ p: 'porcelain', f: 'clean', c: 'soft' }), mob: c.mob, padX: c.mob ? 20 : 48, preview: live, isPublic: live, assets: c.img ? { 'st-hero-h1': PHOTO } : {}, theme: {}, cat: { products: [], collections: [], services: [] } };
+  const ctx = { ...resolveTheme({ p: 'porcelain', f: 'clean', c: 'soft' }), mob: c.mob, padX: c.mob ? 20 : 48, preview: live, isPublic: live, assets: { ...(c.img ? { 'st-hero-h1': PHOTO } : {}), ...(c.moreAssets || {}) }, theme: {}, cat: { products: [], collections: [], services: [] } };
   const crops = c.crop ? { 'st-hero-h1': c.crop } : {};
   const imgCtx = live
     ? { crops, cropTarget: null, setCropTarget: null, onCrop: null, seo: { compress: true, lazy: true }, lazy: true }
