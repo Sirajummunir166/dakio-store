@@ -21,6 +21,9 @@ import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceAction
 import { headerMenuTree } from './menuTree';
 import { hrefKind, linkAttrs, opensNewTab } from './linkKind';
 import { annFor } from './annBar';
+import ContactBubbles from './ContactBubbles';
+import { useStoreInfo } from '../StoreInfo';
+import { storeInfoOf } from '../../lib/storeInfo';
 
 // Public renderer for a published Store Studio site — the same section components
 // the studio canvas uses, in preview mode (no editing affordances), with real
@@ -69,6 +72,8 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
   // Tracking (components/tracking) — also where the store's currency comes
   // from: most Studio routes never receive the store object.
   const tk = useTracking();
+  // The store's chat corner and phone (both layouts provide them; checkout also passes `store`).
+  const info = useStoreInfo() || storeInfoOf(store);
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_QUERY);
     const apply = () => setMob(mq.matches);
@@ -625,6 +630,11 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
       )}
       {doc.footer && !embed && renderSection(doc.footer)}
       <CartPanel ctx={ctx} open={cartOpen} onClose={() => setCartOpen(false)} />
+      {/* Floating WhatsApp / call bubbles (bubbles.js): stacked above the
+          Website chat bubble when it shows here — not on a shared draft preview,
+          where widget.js stays away. None on checkout or in an embed. */}
+      <ContactBubbles doc={doc} store={info} system={system} embed={embed} lang={theme.lang} accent={P.accent} accentInk={P.accentInk}
+        chat={{ on: !!(info && info.webchat) && !previewToken, pos: info && info.webchatPos }} />
     </div>
     </ImgCtx.Provider>
   );
