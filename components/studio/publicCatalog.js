@@ -139,6 +139,8 @@ export function toStudioCatalog(products = [], categories = [], { list = false }
     extra,
     // pid: the parent category (Category.parentId) — header dropdowns and
     // subcategory roll-up (menuTree.js). Absent on old API answers: no tree.
-    collections: categories.map((c) => ({ id: c.id, n: c.name, slug: c.slug, pid: c.parentId || c.pid || null })),
+    // img: the category's own photo (Category.image), the collection tile's
+    // and page banner's photo when the site has none of its own (colsGrid.js).
+    collections: categories.map((c) => ({ id: c.id, n: c.name, slug: c.slug, pid: c.parentId || c.pid || null, img: c.image || c.img || null })),
   };
 }

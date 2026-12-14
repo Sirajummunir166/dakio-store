@@ -102,13 +102,13 @@ test('a featured-products section bound to a parent category shows its subcatego
 test('toStudioCatalog carries the parent id as pid (null for top categories)', () => {
   const cat = toStudioCatalog([], [
     { id: 'men', name: 'Men', slug: 'men', parentId: null, tenantId: 't' },
-    { id: 'shirts', name: 'Shirts', slug: 'shirts', parentId: 'men', tenantId: 't' },
+    { id: 'shirts', name: 'Shirts', slug: 'shirts', parentId: 'men', tenantId: 't', image: 'https://x.test/s.jpg' },
     { id: 'old', name: 'Old API', slug: 'old' },
   ])
   assert.deepEqual(cat.collections, [
-    { id: 'men', n: 'Men', slug: 'men', pid: null },
-    { id: 'shirts', n: 'Shirts', slug: 'shirts', pid: 'men' },
-    { id: 'old', n: 'Old API', slug: 'old', pid: null },
+    { id: 'men', n: 'Men', slug: 'men', pid: null, img: null },
+    { id: 'shirts', n: 'Shirts', slug: 'shirts', pid: 'men', img: 'https://x.test/s.jpg' },
+    { id: 'old', n: 'Old API', slug: 'old', pid: null, img: null },
   ])
 })
 

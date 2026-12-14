@@ -18,6 +18,7 @@ import { productPhotos, photoSlotId } from '../productPhotos';
 import { usePreload, warm, underlay, GALLERY_CSS } from '../gallery';
 import { siteText } from '../siteText';
 import { colDescIds } from '../menuTree';
+import { colTileAssets } from '../colsGrid';
 
 export const SYS_DEFAULTS = {
   shop: { head: 'Shop all', cols: 4, hd: { v: 'left', bg: 'base', count: true }, gr: { bg: 'base', sp: 'normal', fCol: true, fPr: true, fSz: true, fStock: true, sort: true } },
@@ -324,7 +325,7 @@ export function CollectionPage({ ctx, sys, col, edit }) {
         ) : (
           <div style={sx('position:relative; height:' + (mob ? 260 : 340) + 'px; overflow:hidden; background:' + c.card + ';')}>
             <div style={{ position: 'absolute', inset: 0 }}>
-              <ImageSlot slotId={'st-col-' + col.id} assets={ctx.assets || {}} fit="cover" placeholder="Collection banner — shared with your collection tiles" preview={ctx.preview} hint={'Wide landscape, at least 1800px wide, ~' + (mob ? '260' : '340') + 'px tall. Keep the subject centered — very wide or narrow screens crop the sides.'} />
+              <ImageSlot slotId={'st-col-' + col.id} assets={colTileAssets(ctx.assets, col.id, col)} fit="cover" placeholder="Collection banner — shared with your collection tiles" preview={ctx.preview} hint={'Wide landscape, at least 1800px wide, ~' + (mob ? '260' : '340') + 'px tall. Keep the subject centered — very wide or narrow screens crop the sides.'} />
             </div>
             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,11,8,0.68), rgba(10,11,8,0.08) 60%)', pointerEvents: 'none' }} />
             <div style={sx('position:absolute; left:' + padX + 'px; right:' + padX + 'px; bottom:' + (mob ? 24 : 34) + 'px; z-index:2;')}>
