@@ -61,6 +61,7 @@ test('existing heroes (no fit) draw exactly as on main', { skip: esbuild ? false
     const norm = (h) => dropTools(String(h))
       .replace(/<div title="This photo[^>]*>[^<]*<\/div>/g, '')
       .replace(/ data-(sid|k)="[^"]*"/g, '')
+      .replace(/ class="st-pbox"/g, '')
       .replace(/ title="(Click |Double-click )[^"]*"/g, '');
     for (const c of CASES) {
       assert.equal(norm(drawCase(B, c)), norm(fixture.cases[c.key]), c.key);

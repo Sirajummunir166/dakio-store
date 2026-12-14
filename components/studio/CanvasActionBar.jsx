@@ -71,6 +71,31 @@ export function ActionBar({ actions, inline = false, name = null, className = ''
   );
 }
 
+// A small photo's bar: drawn just under the photo (outside it) while the
+// photo is hovered, on the canvas body so the frame's overflow never clips it.
+export function FloatingBar({ anchor, actions, onEnter, onLeave }) {
+  const [pos, setPos] = useState(null);
+  useEffect(() => {
+    if (!anchor) { setPos(null); return undefined; }
+    let raf = 0;
+    const tick = () => {
+      const r = anchor.getBoundingClientRect();
+      const next = { left: Math.round(r.left + window.scrollX), top: Math.round(r.bottom + window.scrollY + 4) };
+      setPos((p) => (p && p.left === next.left && p.top === next.top ? p : next));
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [anchor]);
+  if (!anchor || !pos || typeof document === 'undefined') return null;
+  return createPortal(
+    <div className="st-ab-at" style={{ left: pos.left, top: pos.top, paddingTop: 0 }} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+      <ActionBar actions={actions} />
+    </div>,
+    document.body,
+  );
+}
+
 // A text is out of sight when an ancestor hides it inline (a hero slide not
 // in view is opacity 0).
 function hiddenUp(el, root) {

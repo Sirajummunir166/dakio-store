@@ -4,7 +4,7 @@ import { send } from './bridge';
 import { canvasCopy } from './canvasCopy';
 import { optImg, optSrcSet } from './imageDelivery';
 import { zoomOutLayout } from './cropLayout.js';
-import { ActionBar } from './CanvasActionBar';
+import { ActionBar, FloatingBar } from './CanvasActionBar';
 
 // Shared image-slot context: crops (slotId → {x,y,z}) applied everywhere the
 // slot renders, plus the crop-editor wiring (canvas edit mode only).
@@ -16,6 +16,14 @@ export const ImgCtx = createContext({ crops: {}, cropTarget: null, setCropTarget
 
 // Fit: the zoom that shows the whole photo inside a cover frame (the photo's
 // and the frame's shapes), or null when they are already about the same.
+// Photos that are set elsewhere and get no icons on the canvas.
+export const NO_TOOLS = ['st-brand-logo'];
+
+// A photo this small gets its icons only on hover, under it, outside it.
+export function isSmallBox(box) {
+  return !!box && (box.w < 160 || box.h < 100);
+}
+
 export function wholeZoom(nat, box) {
   if (!nat || !box || !nat.w || !nat.h || !box.w || !box.h) return null;
   const rImg = nat.w / nat.h;
@@ -91,13 +99,18 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
   const cropping = !preview && img.cropTarget === slotId && !!src;
   // The builder (not the live site, not preview): the photo's icons show,
   // always, inside it at the bottom left.
-  const tools = !preview && !cropping && !!img.setCropTarget;
+  // The logo comes from the brand settings: it gets no photo icons (owner).
+  const tools = !preview && !cropping && !!img.setCropTarget && !NO_TOOLS.includes(slotId);
   const [draft, setDraft] = useState(null);
   const [nat, setNat] = useState(null);
   const dragRef = useRef(null);
 
   const imgRef = useRef(null);
   const [box, setBox] = useState(null);
+  const [hov, setHov] = useState(false);
+  const hovT = useRef(0);
+  const hoverOn = () => { clearTimeout(hovT.current); setHov(true); };
+  const hoverOff = () => { clearTimeout(hovT.current); hovT.current = setTimeout(() => setHov(false), 220); };
 
   useEffect(() => { setNat(null); }, [src]);
   const onNatRef = useRef(onNat);
@@ -214,6 +227,9 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
   // Builder guidance in the merchant's UI language (SST-27)
   const tx = (s) => canvasCopy(s, img.uiLang);
 
+  // A small photo shows them only while hovered, under it, so they never cover it.
+  const small = isSmallBox(box);
+
   // The photo's icons (ActionBar): change, crop, fit, remove
   // background, remove. Fit shows only where the photo's shape differs from a
   // cover frame; Remove only for the site's own photo (not a category's).
@@ -238,6 +254,9 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
   return (
     <div
       ref={boxRef}
+      className={tools ? 'st-pbox' : undefined}
+      onMouseEnter={tools && small ? hoverOn : undefined}
+      onMouseLeave={tools && small ? hoverOff : undefined}
       onClick={cropping ? (e) => e.stopPropagation() : undefined}
       onDoubleClick={onDblClick}
       onPointerDown={onPointerDown}
@@ -287,7 +306,8 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
           <div>{tx(hint || placeholder)}</div>
         </div>
       )}
-      {tools && (
+      {tools && small && hov && <FloatingBar anchor={boxRef.current} actions={barActions()} onEnter={hoverOn} onLeave={hoverOff} />}
+      {tools && !small && (
         <div data-studio-tools="" style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
           <ActionBar inline actions={barActions()} />
           {mismatch && (
