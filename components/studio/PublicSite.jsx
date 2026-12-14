@@ -25,6 +25,7 @@ import ContactBubbles from './ContactBubbles';
 import { useStoreInfo } from '../StoreInfo';
 import { storeInfoOf } from '../../lib/storeInfo';
 import { logoSlotFor } from './brandLogo';
+import { brandFontHref, wordmarkLook } from './brandFont';
 
 // Public renderer for a published Store Studio site — the same section components
 // the studio canvas uses, in preview mode (no editing affordances), with real
@@ -94,6 +95,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
   const base = co('base', P);
   const brandText = (theme.brandMode ?? 'text') !== 'image';
   const brandName = theme.brandName ?? 'Store';
+  const wm = wordmarkLook(theme, F, Math.max(F.hw, 600));
   const assets = doc.assets || {};
 
   const pageHref = (id) => {
@@ -512,6 +514,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
       {embed ? <style>{`html,body{background:${P.bg};margin:0}`}</style> : null}
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link href={`https://fonts.googleapis.com/css2?${FONT_HREF[theme.f] || FONT_HREF.clean}&display=swap`} rel="stylesheet" />
+      {brandFontHref(theme) ? <link href={brandFontHref(theme)} rel="stylesheet" /> : null}
       <style>{`
         html, body { margin:0; scroll-behavior:smooth; }
         /* Bangla letters join into one shape: tracking pulls them apart (the eyebrows, labels and buttons are tracked for Latin). */
@@ -534,7 +537,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
       <div data-site-header="" style={{ position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: mob ? '15px 20px' : `18px max(${padX}px, calc((100% - 1120px)/2))`, borderBottom: '1px solid ' + base.line }}>
         <a href={standalone ? `${basePath}/book${carry}` : (basePath || '/')} className="studio-nav-link" style={{ display: 'block' }}>
           {brandText ? (
-            <div style={{ fontFamily: F.h, fontWeight: Math.max(F.hw, 600), fontSize: mob ? 20 : 23, letterSpacing: F.ls }}>
+            <div style={{ fontFamily: wm.family, fontWeight: wm.weight, fontSize: mob ? 20 : 23, letterSpacing: wm.ls, ...(wm.transform !== 'none' ? { textTransform: wm.transform } : {}) }}>
               {brandName}
             </div>
           ) : (
@@ -542,7 +545,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
               {assets['st-brand-logo'] ? (
                 <img src={optImg(assets[logoSlotFor(assets, base.bg)], seoF, 480)} alt={brandName} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'left', display: 'block' }} />
               ) : (
-                <div style={{ fontFamily: F.h, fontWeight: Math.max(F.hw, 600), fontSize: mob ? 20 : 23, letterSpacing: F.ls }}>{brandName}</div>
+                <div style={{ fontFamily: wm.family, fontWeight: wm.weight, fontSize: mob ? 20 : 23, letterSpacing: wm.ls, ...(wm.transform !== 'none' ? { textTransform: wm.transform } : {}) }}>{brandName}</div>
               )}
             </div>
           )}

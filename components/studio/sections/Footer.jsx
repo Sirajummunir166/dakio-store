@@ -6,6 +6,7 @@ import { siteText } from '../siteText';
 import { footerSocials, SOCIAL_ICONS } from '../socials';
 import { canvasCopy } from '../canvasCopy';
 import { logoSlotFor } from '../brandLogo';
+import { wordmarkCss } from '../brandFont';
 
 // One social link as an icon: the site's drawing, or its first letter.
 function SocialIcon({ s }) {
@@ -28,7 +29,7 @@ export default function Footer({ sec, ctx }) {
 
   const footWrap = 'padding:' + (mob ? 44 : 68) + 'px max(' + padX + 'px, calc((100% - 1120px)/2)) ' + (mob ? 26 : 34) + 'px; background:' + c.bg + '; color:' + c.fg + '; font-family:' + F.b + ';';
   const footTop = 'display:flex; gap:' + (mob ? 36 : 48) + 'px; justify-content:space-between; flex-wrap:wrap;' + (cols ? '' : ' justify-content:center; text-align:center;');
-  const footBrand = 'font-family:' + F.h + '; font-weight:' + F.hw + '; font-size:30px; letter-spacing:' + F.ls + ';';
+  const footBrand = theme.brandFont ? wordmarkCss(theme, F, F.hw) + ' font-size:30px;' : 'font-family:' + F.h + '; font-weight:' + F.hw + '; font-size:30px; letter-spacing:' + F.ls + ';';
   const footTag = 'margin-top:12px; font-size:13.5px; line-height:1.6; color:' + c.sub + '; max-width:300px; white-space:pre-wrap;' + (cols ? '' : ' margin-left:auto; margin-right:auto;');
   const footColH = 'font-size:10.5px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; color:' + c.sub + ';';
   const footLink = 'font-size:13px; cursor:pointer; opacity:0.88;';

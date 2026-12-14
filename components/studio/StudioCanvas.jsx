@@ -15,6 +15,7 @@ import { headerMenuTree } from './menuTree';
 import { ActionBar, LinkMarks } from './CanvasActionBar';
 import { canvasCopy } from './canvasCopy';
 import { logoSlotFor } from './brandLogo';
+import { brandFontHref, wordmarkCss } from './brandFont';
 
 const I = {
   up: 'M12 19V5m-6 6l6-6 6 6',
@@ -397,6 +398,8 @@ export default function StudioCanvas() {
       >
         {/* Bangla letters join into one shape: tracking pulls them apart (same rule as the live site). */}
         {theme.lang === 'bn' ? <style>{'[data-bn-site] *, [data-bn-site] *::before, [data-bn-site] *::after { letter-spacing: 0 !important; }'}</style> : null}
+        {/* The wordmark's own font, when the brand kit names one (brandFont.js). */}
+        {brandFontHref(theme) ? <link href={brandFontHref(theme)} rel="stylesheet" /> : null}
         {/* Funnel chrome-free banner (edit mode): no nav, no menus, no leaks */}
         {fn && !preview && (
           <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 16px', background: '#1A1D12', color: '#f4f6ec', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 11.5, fontWeight: 600 }}>
@@ -430,7 +433,7 @@ export default function StudioCanvas() {
             {brandText ? (
               <Editable
                 secId="__brand" k="brand" value={brandName} preview={preview} tag="div"
-                style={'font-family:' + F.h + '; font-weight:' + Math.max(F.hw, 600) + '; font-size:' + (mob ? 20 : 23) + 'px; letter-spacing:' + F.ls + ';'}
+                style={theme.brandFont ? wordmarkCss(theme, F, Math.max(F.hw, 600)) + ' font-size:' + (mob ? 20 : 23) + 'px;' : 'font-family:' + F.h + '; font-weight:' + Math.max(F.hw, 600) + '; font-size:' + (mob ? 20 : 23) + 'px; letter-spacing:' + F.ls + ';'}
                 onClick={(e) => { if (preview) { e.stopPropagation(); send('goPage', { id: 'home' }); } }}
               />
             ) : (
