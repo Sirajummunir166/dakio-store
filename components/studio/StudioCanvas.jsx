@@ -10,7 +10,8 @@ import { annFor, annEnded } from './annBar';
 import { ShopPage, CollectionPage, ProductPage } from './system/SystemPages';
 import { CartPage, CheckoutPage, AccountPage, sys10, checkoutPays } from './system/CommercePages';
 import { ServicesPage } from './system/ServicePages';
-import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceActions, MobileMenu, MenuIcon } from './SiteHeaderParts';
+import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceActions, MobileMenu, MenuIcon, NavDropdown } from './SiteHeaderParts';
+import { headerMenuTree } from './menuTree';
 
 const I = {
   up: 'M12 19V5m-6 6l6-6 6 6',
@@ -331,7 +332,8 @@ export default function StudioCanvas() {
   };
 
   // Every header link, as on the live store (SST-57).
-  const navItems = doc.menus.header || [];
+  // Category links carry their subcategories (menuTree.js), as on the live store.
+  const navItems = headerMenuTree(doc.menus.header || [], cat.collections);
   // The header's mode (W0) — the same parts the public site renders. In edit
   // mode a click opens the Menus panel; in preview it follows the link.
   const bar = barOf(doc);
@@ -387,7 +389,7 @@ export default function StudioCanvas() {
         {!fn && (
           <div
             onClick={(e) => { e.stopPropagation(); if (!preview) send('navMenus', {}); }}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: mob ? '15px 20px' : `18px max(${padX}px, calc((100% - 1120px)/2))`, borderBottom: '1px solid ' + base.line, cursor: 'pointer' }}
+            style={{ position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: mob ? '15px 20px' : `18px max(${padX}px, calc((100% - 1120px)/2))`, borderBottom: '1px solid ' + base.line, cursor: 'pointer' }}
           >
             {brandText ? (
               <Editable
@@ -404,20 +406,30 @@ export default function StudioCanvas() {
               </div>
             )}
             {!mob && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 26, rowGap: 8, minWidth: 0, fontSize: 13, fontWeight: 600, color: base.sub }}>
-                {navItems.map((it) => (
-                  <span
-                    key={it.id}
-                    style={{ cursor: 'pointer', whiteSpace: 'nowrap', ...(it.link.t === 'page' && it.link.ref === page.id ? { color: P.ink, textDecoration: 'underline', textUnderlineOffset: 5 } : {}) }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (preview) send('navLink', { link: it.link });
-                      else send('navMenus', { label: it.label });
-                    }}
-                  >
-                    {it.label}
-                  </span>
-                ))}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 26, rowGap: 8, minWidth: 0, fontSize: 13, fontWeight: 600, color: base.sub }}>
+                {navItems.map((it) => {
+                  const style = { cursor: 'pointer', whiteSpace: 'nowrap', ...(it.link.t === 'page' && it.link.ref === page.id ? { color: P.ink, textDecoration: 'underline', textUnderlineOffset: 5 } : {}) };
+                  // Preview follows the link; edit mode opens the Menus panel.
+                  const follow = (link) => () => { if (preview) send('navLink', { link }); else send('navMenus', { label: it.label }); };
+                  if (it.children.length) {
+                    return (
+                      <span key={it.id} onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex' }}>
+                        <NavDropdown item={{ label: it.label, onClick: follow(it.link), style: { ...style, color: 'inherit' } }}
+                          rows={it.children.map((c2) => ({ id: c2.id, label: c2.n, onClick: follow({ t: 'col', ref: c2.id }) }))}
+                          viewAll={{ label: words.viewAll, onClick: follow(it.link) }} P={P} C={C} base={base} words={words} />
+                      </span>
+                    );
+                  }
+                  return (
+                    <span
+                      key={it.id}
+                      style={style}
+                      onClick={(e) => { e.stopPropagation(); follow(it.link)(); }}
+                    >
+                      {it.label}
+                    </span>
+                  );
+                })}
               </div>
             )}
             {svc ? (
@@ -455,7 +467,11 @@ export default function StudioCanvas() {
           </div>
         )}
         <MobileMenu open={menuOpen && preview && mob} onClose={() => setMenuOpen(false)} P={P} F={F} C={C} base={base} words={words}
-          items={navItems.map((it) => ({ id: it.id, label: it.label, active: it.link.t === 'page' && it.link.ref === page.id, onClick: () => send('navLink', { link: it.link }) }))}
+          items={navItems.map((it) => ({
+            id: it.id, label: it.label, active: it.link.t === 'page' && it.link.ref === page.id, onClick: () => send('navLink', { link: it.link }),
+            children: it.children.map((c2) => ({ id: c2.id, label: c2.n, onClick: () => send('navLink', { link: { t: 'col', ref: c2.id } }) })),
+            viewAll: it.children.length ? { label: words.viewAll, onClick: () => send('navLink', { link: it.link }) } : null,
+          }))}
           footer={svc ? <span onClick={() => { setMenuOpen(false); if (ctaLink) send('navLink', { link: ctaLink }); }} style={{ display: 'block', textAlign: 'center', padding: '13px 18px', borderRadius: C.btn, background: P.accent, color: P.accentInk, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>{ctaLabel}</span> : null} />
 
         {sysKind && (() => {

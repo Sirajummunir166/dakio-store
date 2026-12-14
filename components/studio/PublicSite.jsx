@@ -17,7 +17,9 @@ import { catProduct } from './addOns';
 import { optImg, toStudioCatalog } from './publicCatalog';
 import { sanitizeThemeUrl } from '../../lib/theme/sanitizeThemeUrl';
 import { siteText } from './siteText';
-import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceActions, MobileMenu, MenuIcon, WaIcon, CallIcon } from './SiteHeaderParts';
+import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceActions, MobileMenu, MenuIcon, WaIcon, CallIcon, NavDropdown } from './SiteHeaderParts';
+import { headerMenuTree } from './menuTree';
+import { hrefKind, linkAttrs, opensNewTab } from './linkKind';
 import { annFor } from './annBar';
 
 // Public renderer for a published Store Studio site — the same section components
@@ -154,7 +156,10 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
     if (isExternal(href)) {
       const ce = contactEventFor(href);
       if (ce) tk.track(ce.name, ce.params);
-      window.open(href, '_blank', 'noopener');
+      // Phone and email open the dialer / mail app in place (linkKind.js);
+      // another site opens in a new tab.
+      if (hrefKind(href) === 'web') window.open(href, '_blank', 'noopener,noreferrer');
+      else window.location.href = href;
       return;
     }
     window.location.href = href;
@@ -455,7 +460,9 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
   // Every header link the merchant added (up to the 30 the builder allows): the
   // row wraps, the phone drawer lists them all. A 7th link and on were dropped
   // without a word (Store Studio audit SST-57).
-  const navItems = doc.menus?.header || [];
+  // A category link with subcategories carries them as `children` (menuTree.js):
+  // a dropdown on computers, an expandable group in the phone drawer.
+  const navItems = headerMenuTree(doc.menus?.header || [], collections);
   // The site-wide announcement bar (doc.ann) sits above the header. Its end
   // time is checked once mounted: the first render matches the server's.
   const annSec = embed ? null : annFor(doc, { home: !system && page.id === 'home', checkout: system?.kind === 'checkout', now: annNow });
@@ -473,11 +480,17 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
   const svc = bar.mode === 'service';
   const navEntry = (it) => {
     const href = linkHref(it.link);
-    return { id: it.id, label: it.label, href, ext: !!(href && isExternal(href)), active: it.link.t === 'page' && it.link.ref === page.id };
+    const children = (it.children || []).map(subEntry);
+    return {
+      id: it.id, label: it.label, href, ext: opensNewTab(href), active: it.link.t === 'page' && it.link.ref === page.id,
+      children, viewAll: children.length && href ? { label: words.viewAll, href } : null,
+    };
   };
+  // One subcategory row: its own collection page.
+  function subEntry(c) { return { id: c.id, label: c.n, href: linkHref({ t: 'col', ref: c.id }) }; }
   const menuFooter = svc ? (
     <>
-      {ctaHref ? <a href={ctaHref} {...(isExternal(ctaHref) ? { target: '_blank', rel: 'noopener' } : {})} onClick={() => setMenuOpen(false)} style={{ display: 'block', textAlign: 'center', padding: '13px 18px', borderRadius: C.btn, background: P.accent, color: P.accentInk, fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>{ctaLabel}</a> : null}
+      {ctaHref ? <a href={ctaHref} {...linkAttrs(ctaHref)} onClick={() => setMenuOpen(false)} style={{ display: 'block', textAlign: 'center', padding: '13px 18px', borderRadius: C.btn, background: P.accent, color: P.accentInk, fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>{ctaLabel}</a> : null}
       {digits ? (
         <div style={{ display: 'flex', gap: 10 }}>
           {bar.wa ? <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener" style={{ flex: 1, display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', padding: '11px 12px', borderRadius: C.btn, border: '1.5px solid ' + base.line, color: 'inherit', textDecoration: 'none', fontWeight: 600, fontSize: 14 }}><WaIcon />{words.whatsapp}</a> : null}
@@ -512,7 +525,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
       {embed ? null : (<>
       {annSec && renderSection(annSec)}
       {/* store nav */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: mob ? '15px 20px' : `18px max(${padX}px, calc((100% - 1120px)/2))`, borderBottom: '1px solid ' + base.line }}>
+      <div data-site-header="" style={{ position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: mob ? '15px 20px' : `18px max(${padX}px, calc((100% - 1120px)/2))`, borderBottom: '1px solid ' + base.line }}>
         <a href={standalone ? `${basePath}/book${carry}` : (basePath || '/')} className="studio-nav-link" style={{ display: 'block' }}>
           {brandText ? (
             <div style={{ fontFamily: F.h, fontWeight: Math.max(F.hw, 600), fontSize: mob ? 20 : 23, letterSpacing: F.ls }}>
@@ -529,14 +542,21 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
           )}
         </a>
         {!mob && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 26, rowGap: 8, minWidth: 0, fontSize: 13, fontWeight: 600, color: base.sub }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 26, rowGap: 8, minWidth: 0, fontSize: 13, fontWeight: 600, color: base.sub }}>
             {navItems.map((it) => {
               const href = linkHref(it.link);
               const active = it.link.t === 'page' && it.link.ref === page.id;
               const style = { whiteSpace: 'nowrap', ...(active ? { color: P.ink, textDecoration: 'underline', textUnderlineOffset: 5 } : {}) };
-              const ext = href && isExternal(href);
+              const ext = opensNewTab(href);
+              if (it.children.length && href) {
+                const rows = it.children.map(subEntry);
+                return (
+                  <NavDropdown key={it.id} item={{ label: it.label, href, ext, style }} rows={rows}
+                    viewAll={{ label: words.viewAll, href }} P={P} C={C} base={base} words={words} />
+                );
+              }
               return href ? (
-                <a key={it.id} href={href} className="studio-nav-link" style={style} {...(ext ? { target: '_blank', rel: 'noopener' } : {})}>{it.label}</a>
+                <a key={it.id} href={href} className="studio-nav-link" style={style} {...linkAttrs(href)}>{it.label}</a>
               ) : (
                 <span key={it.id} style={style}>{it.label}</span>
               );
@@ -547,7 +567,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
             <ServiceActions bar={bar} label={ctaLabel} P={P} C={C} mob={mob} words={words}
               hasWa={!!digits} hasCall={!!digits}
-              hrefs={{ cta: ctaHref, ctaExt: !!(ctaHref && isExternal(ctaHref)), wa: digits ? `https://wa.me/${digits}` : null, call: digits ? `tel:+${digits}` : null }} />
+              hrefs={{ cta: ctaHref, ctaExt: opensNewTab(ctaHref), wa: digits ? `https://wa.me/${digits}` : null, call: digits ? `tel:+${digits}` : null }} />
             {mob && navItems.length > 0 ? <button type="button" onClick={() => setMenuOpen(true)} aria-label={words.menu} style={{ display: 'flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 2 }}><MenuIcon /></button> : null}
           </div>
         ) : (
