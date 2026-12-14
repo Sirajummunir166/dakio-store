@@ -184,6 +184,8 @@ export default function StudioCanvas() {
     sizeStock: doc.sys?.prod?.pd?.sizeStock === true,
     cat,
     isSel: !preview && sel === (sec && sec.id),
+    // The builder's own words (hints only the merchant sees) follow the app's language.
+    uiLang: st.uiLang,
     // The hero slider's slide picked in the Inspector (heroSlides.js): secId → index.
     slideAt: st.heroSlide || null,
     onGoPage: (id) => send('goPage', { id }),

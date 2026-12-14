@@ -55,6 +55,7 @@ const BN = {
   'Double-click to crop': 'ক্রপ করতে ডাবল ক্লিক করুন',
   'Edit content': 'কনটেন্ট এডিট',
   'Edit style': 'স্টাইল এডিট',
+  '+ Social links': '+ সোশ্যাল লিংক',
   // full-bleed hero height handle
   'Banner height': 'ব্যানারের উচ্চতা',
   'Drag to change the banner height · double-click to reset': 'টেনে ব্যানারের উচ্চতা বদলান · আগের মাপে ফেরাতে ডাবল-ক্লিক',

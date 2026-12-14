@@ -3,8 +3,19 @@ import { baseStyles, sx } from '../theme';
 import Editable from '../Editable';
 import ImageSlot from '../ImageSlot';
 import { siteText } from '../siteText';
+import { footerSocials, SOCIAL_ICONS } from '../socials';
+import { canvasCopy } from '../canvasCopy';
 
-const PAY_CHIP = { bkash: 'bKash', nagad: 'Nagad', cod: 'COD' };
+// One social link as an icon: the site's drawing, or its first letter.
+function SocialIcon({ s }) {
+  const d = s.k && SOCIAL_ICONS[s.k];
+  if (!d) return <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1 }}>{s.letter}</span>;
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {d.map((p, i) => <path key={i} d={p} />)}
+    </svg>
+  );
+}
 
 export default function Footer({ sec, ctx }) {
   const s = baseStyles(sec, ctx);
@@ -21,7 +32,13 @@ export default function Footer({ sec, ctx }) {
   const footColH = 'font-size:10.5px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; color:' + c.sub + ';';
   const footLink = 'font-size:13px; cursor:pointer; opacity:0.88;';
   const footBottom = 'margin-top:' + (mob ? 38 : 56) + 'px; padding-top:20px; border-top:1px solid ' + c.line + '; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; font-size:12px; color:' + c.sub + ';';
-  const payChip = 'padding:5px 10px; border:1px solid ' + c.line + '; border-radius:6px; font-size:10.5px; font-weight:700; letter-spacing:0.4px; color:' + c.sub + ';';
+  // Social links (2026-12-15, owner): in place of the payment chips. Names by
+  // default; socIcons draws each as its site's icon in a small ring.
+  const socials = footerSocials(p);
+  const icons = !!p.socIcons;
+  const socName = 'font-size:12.5px; font-weight:600; color:' + c.fg + '; opacity:0.88; text-decoration:none;';
+  const socRing = 'width:32px; height:32px; border-radius:50%; border:1px solid ' + c.line + '; display:flex; align-items:center; justify-content:center; color:' + c.fg + '; text-decoration:none;';
+  const socHint = 'padding:6px 11px; border:1px dashed ' + c.line + '; border-radius:99px; font-size:11px; font-weight:600; color:' + c.sub + ';';
   const fLinks = (menus && menus.footer) || [];
   const footGrid = 'margin-top:14px; display:grid; grid-auto-flow:column; grid-template-rows:repeat(' + Math.max(1, Math.ceil(fLinks.length / 2)) + ', auto); gap:9px ' + (mob ? 40 : 64) + 'px;';
   const brandText = (theme.brandMode ?? 'text') !== 'image';
@@ -60,13 +77,27 @@ export default function Footer({ sec, ctx }) {
       </div>
       <div style={sx(footBottom)}>
         <Editable secId={sec.id} k="note" value={p.note} style={'min-width:0;'} preview={preview} />
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {/* The ways this store takes payment (its checkout settings) — never a
-              card mark: no store takes cards (Store Studio audit SST-58). */}
-          {['bkash', 'nagad', 'cod'].filter((k) => (ctx.payMethods || ['cod', 'bkash', 'nagad']).includes(k)).map((k) => (
-            <div key={k} style={sx(payChip)}>{PAY_CHIP[k]}</div>
-          ))}
-        </div>
+        {socials.length > 0 ? (
+          <div data-studio="footer-socials" style={{ display: 'flex', alignItems: 'center', gap: icons ? 8 : 18, flexWrap: 'wrap' }}>
+            {socials.map((s) => (
+              <a
+                key={s.id}
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={s.name}
+                title={icons ? s.name : undefined}
+                onClick={preview ? undefined : (e) => e.preventDefault()}
+                style={sx(icons ? socRing : socName)}
+              >
+                {icons ? <SocialIcon s={s} /> : s.name}
+              </a>
+            ))}
+          </div>
+        ) : !preview ? (
+          // Builder only: where the links will go, until the first is added.
+          <div style={sx(socHint)}>{canvasCopy('+ Social links', ctx.uiLang)}</div>
+        ) : null}
       </div>
     </div>
   );
