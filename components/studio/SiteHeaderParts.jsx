@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { contactDigits } from './bubbles';
 
 // The header's right side and the phone menu (DAKIO_SERVICES_WEBSITE_PLAN.md W0).
 // Shared by the public site (PublicSite) and the editor canvas (StudioCanvas),
@@ -23,17 +24,9 @@ export function barOf(doc) {
   return { mode: b.mode === 'service' ? 'service' : 'shop', cta, wa: b.wa !== false, call: b.call === true };
 }
 
-/** The first Contact section's phone, as digits with the country code (8801…), or null. */
-export function contactDigits(doc) {
-  for (const pg of doc?.pages || []) {
-    const s = (pg.sections || []).find((x) => x.type === 'contact');
-    if (s && s.props && s.props.phone) {
-      const d = String(s.props.phone).replace(/\D/g, '');
-      if (d) return d.startsWith('0') ? '88' + d : d;
-    }
-  }
-  return null;
-}
+// The first Contact section's phone (digits with the country code): shared with
+// the floating contact bubbles, so it lives in plain JS (bubbles.js).
+export { contactDigits } from './bubbles';
 
 /**
  * The link the main button follows: the owner's, else the booking page when

@@ -3,6 +3,8 @@ import StorePaused from '../../components/StorePaused'
 import TrackingBootstrap from '../../components/tracking/TrackingBootstrap'
 import TrackingRoot from '../../components/tracking/TrackingRoot'
 import WebChat from '../../components/WebChat'
+import { StoreInfoProvider } from '../../components/StoreInfo'
+import { storeInfoOf } from '../../lib/storeInfo'
 import { buildTrackingConfig } from '../../lib/tracking/config'
 
 // While the owner starts the store over (the API's `store.paused`), every
@@ -17,11 +19,13 @@ export default async function StoreLayout({ children, params }) {
   const tracking = buildTrackingConfig(data?.store, 'path')
   // The chat bubble, when the owner switched it on (DAKIO_WEBCHAT_PLAN.md).
   const chat = <WebChat store={data?.store} scope="path" />
-  if (!tracking) return <>{children}{chat}</>
+  // The chat's corner and the store's phone, for the floating contact bubbles (StoreInfo.jsx).
+  const page = <StoreInfoProvider info={storeInfoOf(data?.store)}>{children}</StoreInfoProvider>
+  if (!tracking) return <>{page}{chat}</>
   return (
     <TrackingRoot config={tracking}>
       <TrackingBootstrap config={tracking} />
-      {children}
+      {page}
       {chat}
     </TrackingRoot>
   )

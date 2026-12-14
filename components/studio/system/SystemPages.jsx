@@ -641,6 +641,15 @@ export function ProductPage({ ctx, sys, product, edit }) {
     io.observe(node);
     return () => io.disconnect();
   }, [bp && bp.id]);
+  // While the sticky bar is up on the live site, the page's floating bubbles
+  // (contact bubbles, Website chat) rise above it: they read --dk-bottom-bar.
+  const stickyRef = useRef(null);
+  useEffect(() => {
+    if (!ctx.isPublic || typeof document === 'undefined') return undefined;
+    const root = document.documentElement.style;
+    root.setProperty('--dk-bottom-bar', stickyOn && stickyRef.current ? stickyRef.current.offsetHeight + 'px' : '0px');
+    return () => root.removeProperty('--dk-bottom-bar');
+  }, [stickyOn, ctx.isPublic]);
   // Re-render when the bag changes (e.g. this item added elsewhere) so the
   // buy button / sticky bar can reflect "already in cart".
   useEffect(() => {
@@ -1002,6 +1011,7 @@ export function ProductPage({ ctx, sys, product, edit }) {
       )}
       {ctx.preview && (
         <div
+          ref={stickyRef}
           style={sx('position:fixed; left:0; right:0; bottom:0; z-index:60; transform:translateY(' + (stickyOn ? '0' : '110%') + '); transition:transform .28s cubic-bezier(.16,1,.3,1); background:' + cPd.card + '; border-top:1px solid ' + cPd.line + '; box-shadow:0 -12px 30px rgba(15,16,10,0.14);')}
           aria-hidden={!stickyOn}
         >
