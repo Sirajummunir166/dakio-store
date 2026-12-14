@@ -17,7 +17,7 @@ export const ImgCtx = createContext({ crops: {}, cropTarget: null, setCropTarget
 // Fit: the zoom that shows the whole photo inside a cover frame (the photo's
 // and the frame's shapes), or null when they are already about the same.
 // Photos that are set elsewhere and get no icons on the canvas.
-export const NO_TOOLS = ['st-brand-logo'];
+export const NO_TOOLS = ['st-brand-logo', 'st-brand-logo-dark'];
 
 // A photo this small gets its icons only on hover, under it, outside it (the
 // five icons need about 130px). An empty one's single + always fits inside.

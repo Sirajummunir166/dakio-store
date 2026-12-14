@@ -24,6 +24,7 @@ import { annFor } from './annBar';
 import ContactBubbles from './ContactBubbles';
 import { useStoreInfo } from '../StoreInfo';
 import { storeInfoOf } from '../../lib/storeInfo';
+import { logoSlotFor } from './brandLogo';
 
 // Public renderer for a published Store Studio site — the same section components
 // the studio canvas uses, in preview mode (no editing affordances), with real
@@ -539,7 +540,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
           ) : (
             <div style={{ height: mob ? 26 : 32, width: mob ? 110 : 150, position: 'relative' }}>
               {assets['st-brand-logo'] ? (
-                <img src={optImg(assets['st-brand-logo'], seoF, 480)} alt={brandName} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'left', display: 'block' }} />
+                <img src={optImg(assets[logoSlotFor(assets, base.bg)], seoF, 480)} alt={brandName} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'left', display: 'block' }} />
               ) : (
                 <div style={{ fontFamily: F.h, fontWeight: Math.max(F.hw, 600), fontSize: mob ? 20 : 23, letterSpacing: F.ls }}>{brandName}</div>
               )}

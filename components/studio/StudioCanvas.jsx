@@ -14,6 +14,7 @@ import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceAction
 import { headerMenuTree } from './menuTree';
 import { ActionBar, LinkMarks } from './CanvasActionBar';
 import { canvasCopy } from './canvasCopy';
+import { logoSlotFor } from './brandLogo';
 
 const I = {
   up: 'M12 19V5m-6 6l6-6 6 6',
@@ -437,7 +438,7 @@ export default function StudioCanvas() {
                 onClick={(e) => { e.stopPropagation(); if (preview) send('goPage', { id: 'home' }); }}
                 style={{ height: mob ? 26 : 32, width: mob ? 110 : 150, cursor: 'pointer', position: 'relative' }}
               >
-                <ImageSlot slotId="st-brand-logo" assets={doc.assets || {}} fit="contain" placeholder="Logo" preview={preview} hint="Wide wordmark or icon, ~4:1 to 5:1, transparent PNG works best." />
+                <ImageSlot slotId={logoSlotFor(doc.assets, base.bg)} assets={doc.assets || {}} fit="contain" placeholder="Logo" preview={preview} hint="Wide wordmark or icon, ~4:1 to 5:1, transparent PNG works best." />
               </div>
             )}
             {!mob && (

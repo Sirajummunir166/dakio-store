@@ -5,6 +5,7 @@ import ImageSlot from '../ImageSlot';
 import { siteText } from '../siteText';
 import { footerSocials, SOCIAL_ICONS } from '../socials';
 import { canvasCopy } from '../canvasCopy';
+import { logoSlotFor } from '../brandLogo';
 
 // One social link as an icon: the site's drawing, or its first letter.
 function SocialIcon({ s }) {
@@ -51,7 +52,7 @@ export default function Footer({ sec, ctx }) {
             <Editable secId="__brand" k="brand" value={theme.brandName ?? 'Shahrqee'} style={footBrand} preview={preview} />
           ) : (
             <div style={{ height: 40, width: 170, maxWidth: '100%', position: 'relative' }}>
-              <ImageSlot slotId="st-brand-logo" assets={assets} fit="contain" placeholder="Logo" preview={preview} hint="Wide wordmark or icon, ~4:1 to 5:1, transparent PNG works best." />
+              <ImageSlot slotId={logoSlotFor(assets, c.bg)} assets={assets} fit="contain" placeholder="Logo" preview={preview} hint="Wide wordmark or icon, ~4:1 to 5:1, transparent PNG works best." />
             </div>
           )}
           <Editable secId={sec.id} k="tag" value={p.tag} style={footTag} multiline preview={preview} />
