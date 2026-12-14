@@ -1,6 +1,9 @@
 'use client';
+import { useState } from 'react';
 import Editable from '../Editable';
 import ImageSlot from '../ImageSlot';
+import HeroResize from '../HeroResize';
+import { heroHeight } from '../heroHeight';
 import { baseStyles, sx } from '../theme';
 import { BadgeChip, Cta2Btn, TrustRow } from '../blocks';
 
@@ -16,13 +19,23 @@ export default function Hero({ sec, ctx }) {
   const min = sec.v === 'min';
   const imgId = 'st-hero-' + sec.id;
 
+  // Full-bleed height: saved per device (h / hm, heroHeight.js); while the
+  // builder's handle is dragged, `draft` is drawn instead. A draft ends when
+  // the saved value changes (the doc came back with the edit, or the view
+  // switched device) — React's "adjust state on prop change" pattern.
+  const savedH = heroHeight(p, mob);
+  const [draft, setDraft] = useState(null);
+  const [prevSaved, setPrevSaved] = useState(savedH);
+  if (prevSaved !== savedH) { setPrevSaved(savedH); setDraft(null); }
+  const bleedH = draft ?? savedH;
+
   const pad = 'padding:' + Math.round((mob ? 46 : 84) * denM) + 'px max(' + padX + 'px, calc((100% - 1120px)/2));';
   const heroGrid = 'display:grid; grid-template-columns:' + (mob ? '1fr' : '1.05fr 1fr') + '; gap:' + (mob ? 30 : 60) + 'px; align-items:center;';
   const eyebrow = 'font-family:' + F.b + '; font-size:11.5px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:' + accCol + ';';
   const heroHead = headFont + 'font-size:' + hz(mob ? 38 : 58) + 'px; line-height:1.04; margin-top:14px; min-width:0; overflow-wrap:break-word;';
   const heroSub = 'font-family:' + F.b + '; font-size:' + (mob ? 14.5 : 16.5) + 'px; line-height:1.6; color:' + c.sub + '; margin-top:16px; max-width:460px; white-space:pre-wrap;';
   const heroImgWrap = 'aspect-ratio:' + (mob ? '4/3' : '4/5') + '; border-radius:' + C.r + 'px; overflow:hidden; position:relative; background:' + c.card + ';' + sh;
-  const bleedWrap = 'position:relative; height:' + (mob ? 460 : 580) + 'px; overflow:hidden;';
+  const bleedWrap = 'position:relative; height:' + bleedH + 'px; overflow:hidden;';
   const bleedText = 'position:absolute; left:' + padX + 'px; right:' + padX + 'px; bottom:' + (mob ? 36 : 56) + 'px; z-index:2; max-width:640px;';
   const bleedEyebrow = 'font-family:' + F.b + '; font-size:11.5px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.8);';
   const bleedHead = headFont + 'font-size:' + hz(mob ? 36 : 58) + 'px; line-height:1.04; margin-top:12px; color:#FFFFFF;';
@@ -62,7 +75,7 @@ export default function Hero({ sec, ctx }) {
       {bleed && (
         <div style={sx(bleedWrap)}>
           <div style={{ position: 'absolute', inset: 0 }}>
-            <ImageSlot slotId={imgId} assets={assets} fit="cover" placeholder="Full-bleed hero image" preview={preview} priority hint={'Wide landscape, at least 1800px wide, ~' + (mob ? '460' : '580') + 'px tall. Center the subject — very wide screens crop the sides.'} />
+            <ImageSlot slotId={imgId} assets={assets} fit="cover" placeholder="Full-bleed hero image" preview={preview} priority hint={'Wide landscape, at least 1800px wide, ~' + bleedH + 'px tall. Center the subject — very wide screens crop the sides.'} />
           </div>
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(12,13,9,0.72), rgba(12,13,9,0.08) 60%)', pointerEvents: 'none' }} />
           <div style={sx(bleedText)}>
@@ -77,6 +90,7 @@ export default function Hero({ sec, ctx }) {
             </div>
             <TrustRow sec={sec} ctx={ctx} base={{ ...base, c: { ...c, sub: 'rgba(255,255,255,0.85)' }, accCol: 'rgba(255,255,255,0.9)' }} />
           </div>
+          {!preview && <HeroResize secId={sec.id} imgId={imgId} mob={mob} saved={savedH} draft={draft} setDraft={setDraft} sel={!!ctx.isSel} />}
         </div>
       )}
       {min && (
