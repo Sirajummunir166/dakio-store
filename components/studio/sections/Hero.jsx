@@ -33,6 +33,12 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
   const K = (k) => (slide ? slidePropKey(slide.i, k) : k);
   const showTxt = textShown(p, sec.v);
   const showBtn = btnsShown(p, sec.v);
+  // On the live site a button with no words is not drawn (owner, 2026-12-15:
+  // an emptied button showed as a blank white box); in the builder it stays,
+  // so there is something to type into.
+  const filled = (v) => !!String(v ?? '').trim();
+  const ctaOn = !preview || filled(p.cta);
+  const anyBtn = showBtn && (ctaOn || (!!p.cta2On && (!preview || filled(p.cta2))));
   const bare = bareBanner(p, sec.v);
   const bareLink = bare && preview && p.to ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined;
   const base = baseStyles(sec, ctx);
@@ -149,9 +155,11 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
               <Editable secId={sec.id} k={K('head')} value={p.head} style={heroHead} preview={preview} />
               <Editable secId={sec.id} k={K('sub')} value={p.sub} style={heroSub} multiline preview={preview} />
               <div style={ctaRow(26)}>
-                <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                  <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
-                </div>
+                {ctaOn && (
+                  <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
+                    <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                  </div>
+                )}
                 <Cta2Btn sec={sec} ctx={ctx} base={base} />
               </div>
               <TrustRow sec={sec} ctx={ctx} base={base} />
@@ -190,11 +198,13 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
                   {showTxt && <div className="hf-x"><BadgeChip sec={sec} ctx={ctx} base={base} /></div>}
                   {showTxt && <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={fitEyebrow} preview={preview} />}
                   {showTxt && <Editable secId={sec.id} k={K('head')} value={p.head} style={fitHead} preview={preview} />}
-                  {showBtn && (
+                  {anyBtn && (
                     <div style={ctaRow(showTxt ? 'var(--hf-rm, 20px)' : 0)}>
-                      <div style={sx(fitBtn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                        <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
-                      </div>
+                      {ctaOn && (
+                        <div style={sx(fitBtn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
+                          <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                        </div>
+                      )}
                       <Cta2Btn sec={sec} ctx={ctx} base={base} style={fitCta2} />
                     </div>
                   )}
@@ -216,11 +226,13 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
               {showTxt && <BadgeChip sec={sec} ctx={ctx} base={base} />}
               {showTxt && <Editable secId={sec.id} k={K('eyebrow')} value={p.eyebrow} style={bleedEyebrow} preview={preview} />}
               {showTxt && <Editable secId={sec.id} k={K('head')} value={p.head} style={bleedHead} preview={preview} />}
-              {showBtn && (
+              {anyBtn && (
                 <div style={ctaRow(showTxt ? 20 : 0)}>
-                  <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-                    <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
-                  </div>
+                  {ctaOn && (
+                    <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
+                      <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+                    </div>
+                  )}
                   <Cta2Btn sec={sec} ctx={ctx} base={base} style={cta2Bleed} />
                 </div>
               )}
@@ -241,9 +253,11 @@ function HeroSlide({ sec: sec0, ctx, slide }) {
           <Editable secId={sec.id} k={K('head')} value={p.head} style={minHead} preview={preview} />
           <Editable secId={sec.id} k={K('sub')} value={p.sub} style={minSub} multiline preview={preview} />
           <div style={ctaRow(28, true)}>
-            <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
-              <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
-            </div>
+            {ctaOn && (
+              <div style={sx(btn)} onClick={preview ? (ev) => { ev.stopPropagation(); ctx.onLink && ctx.onLink(p.to); } : undefined}>
+                <Editable secId={sec.id} k={K('cta')} value={p.cta} style={''} preview={preview} tag="span" />
+              </div>
+            )}
             <Cta2Btn sec={sec} ctx={ctx} base={base} />
           </div>
           {p.trustOn && (
