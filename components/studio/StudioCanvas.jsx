@@ -640,7 +640,7 @@ export default function StudioCanvas() {
           actions={[{
             key: 'link', icon: lkT.unset ? 'linkOff' : 'link', warn: lkT.unset,
             tip: canvasCopy(lkT.unset ? 'Add link' : 'Change link', st.uiLang),
-            onClick: () => send('linkPick', { kind: lkT.kind, id: lk.sid, slide: lkT.slide || 0 }),
+            onClick: () => { const it = lk; it.el.blur(); send('linkPick', { kind: lkT.kind, id: it.sid, slide: lkT.slide || 0 }); },
           }]}
         />
       )}
