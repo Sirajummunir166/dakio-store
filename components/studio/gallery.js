@@ -48,7 +48,7 @@ export function usePreload(urls) {
 
 /** CSS background that shows the small copy while the big one loads. */
 export function underlay(url) {
-  return url ? { backgroundImage: 'url(' + JSON.stringify(url) + ')', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : {};
+  return url ? { backgroundImage: 'url(' + JSON.stringify(url) + ')', backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : {};
 }
 
 export const GALLERY_CSS = `

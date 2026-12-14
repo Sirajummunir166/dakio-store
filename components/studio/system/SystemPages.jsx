@@ -618,6 +618,7 @@ export function ProductPage({ ctx, sys, product, edit }) {
   const restockRef = useRef(null);
   const [stickyOn, setStickyOn] = useState(false);
   const [activeTab, setActiveTab] = useState('desc');
+  const [mainShape, setMainShape] = useState(null); // the main photo's width / height
   const [, setBagTick] = useState(0);
   // Goes well with: the add-ons ticked to go in with the next press of the
   // buy button, and the size picked on each add-on row (by add-on id).
@@ -766,7 +767,7 @@ export function ProductPage({ ctx, sys, product, edit }) {
             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button === 0) setActiveThumb(i); }}
             onClick={(e) => { if (ctx.preview) e.stopPropagation(); setActiveThumb(i); }}
             style={thumbBox(photoAt === i)}>
-            <ImageSlot slotId={slot} assets={smallAssets} fit="cover" preview />
+            <ImageSlot slotId={slot} assets={smallAssets} fit="contain" preview />
           </div>
         );
       })}
@@ -785,22 +786,23 @@ export function ProductPage({ ctx, sys, product, edit }) {
           onClick={ctx.preview ? (e) => { e.stopPropagation(); setActiveThumb(i); } : undefined}
           style={sx((thumbsLeft ? '' : 'flex:1; ') + 'aspect-ratio:1/1; border-radius:' + Math.min(C.rs, 10) + 'px; overflow:hidden; position:relative; background:' + cPd.card + ';' + (ctx.preview ? ' cursor:pointer;' : '') + (activeThumb === i ? ' outline:2px solid ' + cPd.fg + '; outline-offset:-2px;' : ''))}
         >
-          <ImageSlot slotId={'st-pdpt-' + i} assets={ctx.assets || {}} fit="cover" placeholder="Alt view" preview={ctx.preview} aspect="1/1" hint="Square, ~800×800px." />
+          <ImageSlot slotId={'st-pdpt-' + i} assets={ctx.assets || {}} fit="contain" placeholder="Alt view" preview={ctx.preview} hint="Any shape — the whole photo shows." />
         </div>
       ))}
     </div>
    ));
 
   const mainEl = (
-    <div style={sx('aspect-ratio:4/5; border-radius:' + C.r + 'px; overflow:hidden; position:relative; background:' + cPd.card + ';' + (ctx.shCard || '') + (thumbsLeft ? ' flex:1; min-width:0;' : ''))}>
+    // The main photo in its own shape, whole: never cropped or zoomed (owner, 2026-12-14). Square until it loads.
+    <div style={sx('aspect-ratio:' + (mainShape || 1) + '; border-radius:' + C.r + 'px; overflow:hidden; position:relative; background:' + cPd.card + ';' + (ctx.shCard || '') + (thumbsLeft ? ' flex:1; min-width:0;' : ''))}>
       {ownGallery ? (
         // A new layer per photo: the small copy paints at once underneath and
         // the big one covers it when it arrives (gallery.js).
         <div key={shownSlotId} className="dk-gal-in" style={{ position: 'absolute', inset: 0, ...underlay(smallAssets[shownSlotId]) }}>
-          <ImageSlot slotId={shownSlotId} assets={shownAssets} fit="cover" placeholder="Main product photo" preview={ctx.preview} aspect="4/5" hint="Portrait, ~1200×1500px (4:5). Also shown at 3:4 in your Shop grid — keep the product centered with margin." />
+          <ImageSlot slotId={shownSlotId} assets={shownAssets} fit="contain" placeholder="Main product photo" preview={ctx.preview} hint="Any shape — the whole photo shows." onShape={setMainShape} />
         </div>
       ) : (
-      <ImageSlot slotId={shownSlotId} assets={shownAssets} fit="cover" placeholder={altShown ? 'Alt view' : 'Main product photo'} preview={ctx.preview} aspect={altShown ? '1/1' : '4/5'} hint={altShown ? 'Square, ~800×800px alt view.' : 'Portrait, ~1200×1500px (4:5). Also shown at 3:4 in your Shop grid — keep the product centered with margin.'} />
+      <ImageSlot slotId={shownSlotId} assets={shownAssets} fit="contain" placeholder={altShown ? 'Alt view' : 'Main product photo'} preview={ctx.preview} hint="Any shape — the whole photo shows." onShape={setMainShape} />
       )}
     </div>
   );

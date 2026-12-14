@@ -29,6 +29,7 @@ export default function ProductCard({ pr, ctx, c, showPrice = true, onClick, row
   const tx = siteText(ctx.theme?.lang);
   const cardStyle = (row ? 'flex:0 0 ' + (mob ? '62%' : '250px') + '; ' : '') + 'min-width:0;';
   const [sizeOpen, setSizeOpen] = useState(false);
+  const [shape, setShape] = useState(null); // the photo's width / height
 
   // Close the size popover on any click outside it. The opening click itself
   // never reaches this — it's stopped from bubbling before this listener runs.
@@ -92,8 +93,9 @@ export default function ProductCard({ pr, ctx, c, showPrice = true, onClick, row
           .dk-pcard__quickadd-label { opacity: 1; }
         }
       `}</style>
-      <div className="dk-pcard__media" style={sx('aspect-ratio:3/4; border-radius:' + C.rs + 'px; overflow:hidden; position:relative; background:' + c.card + ';' + (ctx.shCard || '') + (pr.stock === 0 ? ' opacity:0.75;' : ''))}>
-        <ImageSlot slotId={'st-prod-' + pr.id} assets={{ ...(ctx.assets || {}), ['st-prod-' + pr.id]: (ctx.assets || {})['st-prod-' + pr.id] || pr.img }} fit="cover" placeholder="Product photo" preview={ctx.preview} sizes={ctx.mob ? '50vw' : '(max-width: 1024px) 33vw, 25vw'} aspect="3/4" hint="Portrait, ~900×1200px (3:4). Also shown at 4:5 on the product page — keep the product centered with margin." />
+      {/* The photo's own shape, whole: never cropped or zoomed (owner, 2026-12-14). Square until it loads. */}
+      <div className="dk-pcard__media" style={sx('aspect-ratio:' + (shape || 1) + '; border-radius:' + C.rs + 'px; overflow:hidden; position:relative; background:' + c.card + ';' + (ctx.shCard || '') + (pr.stock === 0 ? ' opacity:0.75;' : ''))}>
+        <ImageSlot slotId={'st-prod-' + pr.id} assets={{ ...(ctx.assets || {}), ['st-prod-' + pr.id]: (ctx.assets || {})['st-prod-' + pr.id] || pr.img }} fit="contain" placeholder="Product photo" preview={ctx.preview} sizes={ctx.mob ? '50vw' : '(max-width: 1024px) 33vw, 25vw'} hint="Any shape — the whole photo shows." onShape={setShape} />
         {t && (
           <div style={sx('position:absolute; top:10px; left:10px; z-index:2; padding:4px 9px; border-radius:' + Math.min(C.rs, 8) + 'px; background:' + (pr.stock === 0 ? '#4a4a44' : P.accent) + '; color:' + (pr.stock === 0 ? '#f4f4ef' : P.accentInk) + '; font-family:' + F.b + '; font-size:9.5px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; pointer-events:none;')}>{TAG_KEY[t] ? tx(TAG_KEY[t]) : t}</div>
         )}
