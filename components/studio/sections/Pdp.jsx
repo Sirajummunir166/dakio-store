@@ -25,7 +25,6 @@ export default function Pdp({ sec, ctx }) {
   const [sel, setSel] = useState(null);
   const [open, setOpen] = useState({});
   const [activeThumb, setActiveThumb] = useState(null);
-  const [mainShape, setMainShape] = useState(null); // the main photo's width / height
   useEffect(() => { setActiveThumb(null); }, [bp && bp.id]);
   // The gallery's big photos, fetched once the page has loaded (gallery.js).
   const bigUrls = bp ? productPhotos(bp).map((u, i) => (assets || {})[photoSlotId('st-pdp-' + bp.id, bp.id, i)] || (ctx.optImg ? ctx.optImg(u, 1200) : u)) : [];
@@ -35,8 +34,8 @@ export default function Pdp({ sec, ctx }) {
   const soldOrHidden = bp.stock === 0 || bp.arch;
 
   const pdpGrid = 'display:grid; grid-template-columns:' + (mob ? '1fr' : '1.02fr 0.98fr') + '; gap:' + (mob ? 26 : 64) + 'px; align-items:start;';
-  // The main photo in its own shape, whole (owner, 2026-12-14). Square until it loads.
-  const pdpMain = 'aspect-ratio:' + (mainShape || 1) + '; border-radius:' + C.r + 'px; overflow:hidden; position:relative; background:' + c.card + ';';
+  // A fixed 4:5 frame; the whole photo shows inside it (owner, 2026-12-14).
+  const pdpMain = 'aspect-ratio:4/5; border-radius:' + C.r + 'px; overflow:hidden; position:relative; background:' + c.card + ';';
   const pdpThumb = (on) => 'aspect-ratio:1/1; border-radius:' + C.rs + 'px; overflow:hidden; position:relative; background:' + c.card + '; cursor:pointer;' + (on ? ' outline:2px solid ' + c.fg + '; outline-offset:-2px;' : '');
   const pdpName = s.headFont + 'font-size:' + (mob ? 30 : 40) + 'px; line-height:1.08; min-width:0; overflow-wrap:break-word;';
   const pdpPrice = 'font-family:' + F.b + '; font-size:' + (mob ? 20 : 23) + 'px; font-weight:800; font-variant-numeric:tabular-nums;';
@@ -106,7 +105,7 @@ export default function Pdp({ sec, ctx }) {
               const big = (
                 <div style={sx(pdpMain + (thumbsLeft ? ' flex:1; min-width:0;' : ''))}>
                   <div key={shown} className="dk-gal-in" style={{ position: 'absolute', inset: 0, ...underlay(small[shown]) }}>
-                    <ImageSlot slotId={shown} assets={bigA} placeholder="Main product photo" fit="contain" preview={preview} hint="Any shape — the whole photo shows." onShape={setMainShape} />
+                    <ImageSlot slotId={shown} assets={bigA} placeholder="Main product photo" fit="contain" preview={preview} aspect="4/5" hint="Any shape — the whole photo shows inside the 4:5 frame." />
                   </div>
                 </div>
               );
@@ -138,8 +137,8 @@ export default function Pdp({ sec, ctx }) {
             const mainImg = (
               <div style={sx(pdpMain + (thumbsLeft ? ' flex:1; min-width:0;' : ''))}>
                 {!altOn && !assets[mainSlot] && bp.img
-                  ? <img src={ctx.optImg ? ctx.optImg(bp.img) : bp.img} alt={bp.n} loading={ctx.lazyImgs ? 'lazy' : undefined} onLoad={(e) => setMainShape(e.target.naturalWidth / e.target.naturalHeight)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
-                  : <ImageSlot slotId={shownSlot} assets={assets} placeholder={altOn ? 'Alt view' : 'Main product photo'} fit="contain" preview={preview} hint={altOn ? 'Alt view' : 'Any shape — the whole photo shows.'} onShape={setMainShape} />}
+                  ? <img src={ctx.optImg ? ctx.optImg(bp.img) : bp.img} alt={bp.n} loading={ctx.lazyImgs ? 'lazy' : undefined} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
+                  : <ImageSlot slotId={shownSlot} assets={assets} placeholder={altOn ? 'Alt view' : 'Main product photo'} fit="contain" preview={preview} aspect={altOn ? null : '4/5'} hint={altOn ? 'Alt view' : 'Any shape — the whole photo shows inside the 4:5 frame.'} />}
               </div>
             );
             // In preview/public, an empty alt-view slot has nothing for a customer to

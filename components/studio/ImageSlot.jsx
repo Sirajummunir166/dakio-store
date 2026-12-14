@@ -46,12 +46,8 @@ function ratioNum(aspect) {
 // sizes / priority (live store only): how wide the slot is on screen, so the
 // browser downloads the right size from the srcset (imageDelivery.js), and
 // whether it is above the fold (the hero loads at once; everything else lazily).
-// onShape (optional): called with the photo's width / height once it has
-// loaded, so a frame can take the photo's own shape (product photos, owner
-// 2026-12-14: shown whole, never cropped).
-export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false, onShape = null }) {
+export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false }) {
   const inputRef = useRef(null);
-  const imgRef = useRef(null);
   const boxRef = useRef(null);
   const img = useContext(ImgCtx);
   const src = assets && assets[slotId];
@@ -62,12 +58,6 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
   const dragRef = useRef(null);
 
   useEffect(() => { setNat(null); }, [src]);
-  // A photo that loaded before React hydrated never fires onLoad: read it here.
-  useEffect(() => {
-    const el = imgRef.current;
-    if (el && el.complete && el.naturalWidth) setNat({ w: el.naturalWidth, h: el.naturalHeight });
-  }, [src]);
-  useEffect(() => { if (nat && onShape) onShape(nat.w / nat.h); }, [nat, onShape]);
 
   const targetRatio = ratioNum(aspect);
   const mismatch = !preview && fit === 'cover' && !!targetRatio && !!nat && !crop
@@ -183,7 +173,6 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
           loading={img.seo && img.lazy && !priority ? 'lazy' : undefined}
           fetchPriority={img.seo && priority ? 'high' : undefined}
           decoding="async"
-          ref={imgRef}
           alt="" draggable={false} onLoad={(e) => setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })} style={cropStyle(active, fit)} />
       ) : preview ? (
         // Live store / preview: an empty slot is a quiet block — the builder's
