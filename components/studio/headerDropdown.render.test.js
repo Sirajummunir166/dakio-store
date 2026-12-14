@@ -89,6 +89,19 @@ test('header dropdowns and category pages', { skip: esbuild ? false : 'esbuild i
       assert.doesNotMatch(html, /data-nav-dropdown/);
     });
 
+    await t.test('phone and email menu links open in place; other sites in a new tab', () => {
+      const h = header(draw(docWith([
+        { id: 'c1', label: 'Call us', link: { t: 'url', ref: 'tel:+8801712345678' } },
+        { id: 'c2', label: 'Email us', link: { t: 'url', ref: 'mailto:hello@shop.com' } },
+        { id: 'c3', label: 'Blog', link: { t: 'url', ref: 'https://blog.example.com' } },
+      ])));
+      assert.match(h, /<a href="tel:\+8801712345678" class="studio-nav-link" style="[^"]*">Call us<\/a>/);
+      assert.match(h, /<a href="mailto:hello@shop.com" class="studio-nav-link" style="[^"]*">Email us<\/a>/);
+      assert.match(h, /<a href="https:\/\/blog.example.com" class="studio-nav-link" style="[^"]*" target="_blank" rel="noopener noreferrer">Blog<\/a>/);
+      const unsafe = header(draw(docWith([{ id: 'x', label: 'Bad', link: { t: 'url', ref: 'javascript:alert(1)' } }])));
+      assert.doesNotMatch(unsafe, /javascript:/);
+    });
+
     await t.test('custom domain links have no tenant prefix', () => {
       const html = renderToStaticMarkup(createElement(PublicSite, {
         doc: docWith([{ id: 'h2', label: 'Men', link: { t: 'col', ref: 'men' } }]), pageId: 'home', basePath: '',

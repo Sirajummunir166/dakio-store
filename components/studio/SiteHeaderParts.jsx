@@ -68,9 +68,10 @@ const Chevron = ({ size = 10, open = false }) => (
 );
 
 // A link that is either a real href (public site) or a click handler (canvas).
+// `ext`: another site, opened in a new tab (phone and email links never are).
 const linkProps = (x) => ({
   href: x.href || '#',
-  ...(x.ext ? { target: '_blank', rel: 'noopener' } : {}),
+  ...(x.ext ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
   onClick: (e) => { if (x.onClick) { e.preventDefault(); e.stopPropagation(); x.onClick(); } else if (!x.href) e.preventDefault(); },
 });
 
@@ -169,7 +170,7 @@ export function ServiceActions({ bar, label, P, C, mob, hasWa, hasCall, hrefs = 
   const btn = { display: 'inline-flex', alignItems: 'center', padding: mob ? '8px 14px' : '10px 20px', borderRadius: C?.btn ?? 99, background: P.accent, color: P.accentInk, fontSize: mob ? 12.5 : 13, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', cursor: 'pointer', border: 'none', fontFamily: 'inherit' };
   const iconLink = { display: 'flex', color: 'inherit', textDecoration: 'none', cursor: 'pointer' };
   const A = ({ href, onClick, style, title, children, ext }) => (href
-    ? <a href={href} onClick={onClick} style={style} title={title} {...(ext ? { target: '_blank', rel: 'noopener' } : {})}>{children}</a>
+    ? <a href={href} onClick={onClick} style={style} title={title} {...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{children}</a>
     : <span onClick={onClick} style={style} title={title}>{children}</span>);
   return (
     <div data-header-mode="service" style={{ display: 'flex', gap: mob ? 12 : 16, alignItems: 'center' }}>
@@ -213,7 +214,7 @@ export function MobileMenu({ open, onClose, items, P, F, C, base, words, footer 
             const rowStyle = { padding: '14px 12px', fontSize: 16, fontWeight: it.active ? 700 : 600, color: 'inherit', textDecoration: 'none', cursor: 'pointer' };
             const follow = (x) => (e) => { if (x.onClick) { e.preventDefault(); x.onClick(); } onClose(); };
             const link = (
-              <a key={it.id} href={it.href || undefined} onClick={follow(it)} {...(it.ext ? { target: '_blank', rel: 'noopener' } : {})}
+              <a key={it.id} href={it.href || undefined} onClick={follow(it)} {...(it.ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 style={kids.length ? { ...rowStyle, flex: 1, minWidth: 0 } : { ...rowStyle, borderBottom: '1px solid ' + base.line }}>
                 {it.label}
               </a>

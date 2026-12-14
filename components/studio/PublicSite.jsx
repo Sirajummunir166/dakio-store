@@ -19,6 +19,7 @@ import { sanitizeThemeUrl } from '../../lib/theme/sanitizeThemeUrl';
 import { siteText } from './siteText';
 import { barOf, contactDigits, ctaLinkOf, ctaLabelOf, headerWords, ServiceActions, MobileMenu, MenuIcon, WaIcon, CallIcon, NavDropdown } from './SiteHeaderParts';
 import { headerMenuTree } from './menuTree';
+import { hrefKind, linkAttrs, opensNewTab } from './linkKind';
 import { annFor } from './annBar';
 
 // Public renderer for a published Store Studio site — the same section components
@@ -155,7 +156,10 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
     if (isExternal(href)) {
       const ce = contactEventFor(href);
       if (ce) tk.track(ce.name, ce.params);
-      window.open(href, '_blank', 'noopener');
+      // Phone and email open the dialer / mail app in place (linkKind.js);
+      // another site opens in a new tab.
+      if (hrefKind(href) === 'web') window.open(href, '_blank', 'noopener,noreferrer');
+      else window.location.href = href;
       return;
     }
     window.location.href = href;
@@ -478,7 +482,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
     const href = linkHref(it.link);
     const children = (it.children || []).map(subEntry);
     return {
-      id: it.id, label: it.label, href, ext: !!(href && isExternal(href)), active: it.link.t === 'page' && it.link.ref === page.id,
+      id: it.id, label: it.label, href, ext: opensNewTab(href), active: it.link.t === 'page' && it.link.ref === page.id,
       children, viewAll: children.length && href ? { label: words.viewAll, href } : null,
     };
   };
@@ -486,7 +490,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
   function subEntry(c) { return { id: c.id, label: c.n, href: linkHref({ t: 'col', ref: c.id }) }; }
   const menuFooter = svc ? (
     <>
-      {ctaHref ? <a href={ctaHref} {...(isExternal(ctaHref) ? { target: '_blank', rel: 'noopener' } : {})} onClick={() => setMenuOpen(false)} style={{ display: 'block', textAlign: 'center', padding: '13px 18px', borderRadius: C.btn, background: P.accent, color: P.accentInk, fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>{ctaLabel}</a> : null}
+      {ctaHref ? <a href={ctaHref} {...linkAttrs(ctaHref)} onClick={() => setMenuOpen(false)} style={{ display: 'block', textAlign: 'center', padding: '13px 18px', borderRadius: C.btn, background: P.accent, color: P.accentInk, fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>{ctaLabel}</a> : null}
       {digits ? (
         <div style={{ display: 'flex', gap: 10 }}>
           {bar.wa ? <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener" style={{ flex: 1, display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', padding: '11px 12px', borderRadius: C.btn, border: '1.5px solid ' + base.line, color: 'inherit', textDecoration: 'none', fontWeight: 600, fontSize: 14 }}><WaIcon />{words.whatsapp}</a> : null}
@@ -543,7 +547,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
               const href = linkHref(it.link);
               const active = it.link.t === 'page' && it.link.ref === page.id;
               const style = { whiteSpace: 'nowrap', ...(active ? { color: P.ink, textDecoration: 'underline', textUnderlineOffset: 5 } : {}) };
-              const ext = href && isExternal(href);
+              const ext = opensNewTab(href);
               if (it.children.length && href) {
                 const rows = it.children.map(subEntry);
                 return (
@@ -552,7 +556,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
                 );
               }
               return href ? (
-                <a key={it.id} href={href} className="studio-nav-link" style={style} {...(ext ? { target: '_blank', rel: 'noopener' } : {})}>{it.label}</a>
+                <a key={it.id} href={href} className="studio-nav-link" style={style} {...linkAttrs(href)}>{it.label}</a>
               ) : (
                 <span key={it.id} style={style}>{it.label}</span>
               );
@@ -563,7 +567,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
             <ServiceActions bar={bar} label={ctaLabel} P={P} C={C} mob={mob} words={words}
               hasWa={!!digits} hasCall={!!digits}
-              hrefs={{ cta: ctaHref, ctaExt: !!(ctaHref && isExternal(ctaHref)), wa: digits ? `https://wa.me/${digits}` : null, call: digits ? `tel:+${digits}` : null }} />
+              hrefs={{ cta: ctaHref, ctaExt: opensNewTab(ctaHref), wa: digits ? `https://wa.me/${digits}` : null, call: digits ? `tel:+${digits}` : null }} />
             {mob && navItems.length > 0 ? <button type="button" onClick={() => setMenuOpen(true)} aria-label={words.menu} style={{ display: 'flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 2 }}><MenuIcon /></button> : null}
           </div>
         ) : (
