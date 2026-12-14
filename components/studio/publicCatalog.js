@@ -5,6 +5,7 @@
 
 import { toStudioPairs } from './addOns.js';
 import { parsePhotoList, MAX_PHOTOS } from './productPhotos.js';
+import { productsInCol } from './menuTree.js';
 
 // SEO hierarchy for published studio pages: a page's own title/desc wins,
 // otherwise the store default (doc.seo) fills in. Favicon + social image are
@@ -37,7 +38,8 @@ export { optImg } from './imageDelivery.js';
 // Synthetic page for /collections/{slug} — a live product grid bound to one
 // collection by id, rendered through the same PublicSite pipeline as real pages.
 export function collectionPage(col, catalog) {
-  const cnt = catalog.products.filter((p) => p.col === col.id).length;
+  // Subcategories' products count too (menuTree.js).
+  const cnt = productsInCol(catalog.products, catalog.collections, col.id).length;
   return {
     id: '__col',
     name: col.n,
@@ -135,6 +137,8 @@ export function toStudioCatalog(products = [], categories = [], { list = false }
   return {
     products: mapped,
     extra,
-    collections: categories.map((c) => ({ id: c.id, n: c.name, slug: c.slug })),
+    // pid: the parent category (Category.parentId) — header dropdowns and
+    // subcategory roll-up (menuTree.js). Absent on old API answers: no tree.
+    collections: categories.map((c) => ({ id: c.id, n: c.name, slug: c.slug, pid: c.parentId || c.pid || null })),
   };
 }
