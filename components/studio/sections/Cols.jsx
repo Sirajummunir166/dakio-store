@@ -40,7 +40,7 @@ export default function Cols({ sec, ctx }) {
             >
               <div style={{ position: 'absolute', inset: 0 }}>
                 <ImageSlot
-                  slotId={'st-col-' + cid} assets={colTileAssets(assets, cid, c2)} fit="cover" placeholder="Collection image" preview={preview}
+                  slotId={'st-col-' + cid} assets={colTileAssets(assets, cid, c2)} fit="cover" placeholder="Collection image" preview={preview} toolsTop
                   aspect={sec.v === '2big' ? '16/10' : '4/5'}
                   hint={(sec.v === '2big' ? 'Wide, ~1600×1000px (16:10).' : 'Portrait, ~1000×1250px (4:5).') + ' Also used as this collection’s page banner — keep the subject centered with margin.'}
                 />

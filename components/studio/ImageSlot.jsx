@@ -71,7 +71,8 @@ function ratioNum(aspect) {
 }
 
 // Image slot — stable slotId keyed into doc.assets (shared ids stay in sync, e.g. st-brand-logo).
-// In the builder its icons (bottom left, always shown) add, change, crop, fit,
+// In the builder its icons (bottom left, always shown; top left with toolsTop,
+// where the frame's own words sit at the bottom: category tiles and banner) add, change, crop, fit,
 // cut the background or remove the photo; a click on the photo itself selects
 // its section. A new photo travels to the chrome as a data URL and comes back
 // through the doc. Double-click a filled slot to set its focus & crop:
@@ -91,7 +92,7 @@ function ratioNum(aspect) {
 // bars) — the same URL as the photo, so the browser downloads it once.
 // onNat(w, h): the photo's natural size, once it is known (the hero reads the
 // photo's shape from it).
-export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false, backdrop = false, onNat = null }) {
+export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cover', preview = false, aspect = null, hint = '', removable = false, sizes = '100vw', priority = false, backdrop = false, onNat = null, toolsTop = false }) {
   const inputRef = useRef(null);
   const boxRef = useRef(null);
   const img = useContext(ImgCtx);
@@ -313,7 +314,7 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
       )}
       {tools && small && hov && <FloatingBar anchor={boxRef.current} actions={barActions()} onEnter={hoverOn} onLeave={hoverOff} />}
       {tools && !small && (
-        <div data-studio-tools="" style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
+        <div data-studio-tools="" style={{ position: 'absolute', left: 8, ...(toolsTop ? { top: 8 } : { bottom: 8 }), zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
           <ActionBar inline actions={barActions()} />
           {mismatch && (
             <div
