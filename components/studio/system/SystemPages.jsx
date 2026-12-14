@@ -17,6 +17,7 @@ import { livePairs, togetherUnit, buyTotal } from '../addOns';
 import { productPhotos, photoSlotId } from '../productPhotos';
 import { usePreload, warm, underlay, GALLERY_CSS } from '../gallery';
 import { siteText } from '../siteText';
+import { colDescIds } from '../menuTree';
 
 export const SYS_DEFAULTS = {
   shop: { head: 'Shop all', cols: 4, hd: { v: 'left', bg: 'base', count: true }, gr: { bg: 'base', sp: 'normal', fCol: true, fPr: true, fSz: true, fStock: true, sort: true } },
@@ -123,8 +124,9 @@ function FilterGrid({ ctx, sys, products, lockedCol, q, edit, partPrefix, label 
   }, [products]);
 
   let list = products.filter((p) => !p.arch);
-  if (lockedCol) list = list.filter((p) => p.col === lockedCol);
-  if (fCol) list = list.filter((p) => p.col === fCol);
+  // A category's grid includes its subcategories' products (menuTree.js).
+  if (lockedCol) { const ids = colDescIds(cat.collections, lockedCol); list = list.filter((p) => ids.has(p.col)); }
+  if (fCol) { const ids = colDescIds(cat.collections, fCol); list = list.filter((p) => ids.has(p.col)); }
   if (q) list = list.filter((p) => p.n.toLowerCase().includes(String(q).toLowerCase()));
   if (fPr) { const b = PRICE_BUCKETS.find((x) => x.k === fPr); if (b) list = list.filter((p) => p.pr >= b.lo && p.pr < b.hi); }
   if (fSz) list = list.filter((p) => sizeList(p).includes(fSz));
@@ -300,13 +302,21 @@ export function CollectionPage({ ctx, sys, col, edit }) {
   const centered = cp.v === 'center';
   const cHero = co(cp.bg || 'base', P);
   const heroPadY = Math.round((GR_SPP[cp.sp] || GR_SPP.normal)[mob ? 'm' : 'd'] * (ctx.denM || 1));
+  // A subcategory's crumb names its parent category, a link back to it.
+  const parent = col.pid ? cat.collections.find((x) => x.id === col.pid) : null;
+  const parentCrumb = (op) => (parent ? (
+    <>
+      <span onClick={ctx.preview && ctx.onCollection ? (e) => { e.stopPropagation(); ctx.onCollection(parent); } : undefined} style={{ cursor: 'pointer' }}>{parent.n}</span>
+      {' '}<span style={{ opacity: op }}>/</span>{' '}
+    </>
+  ) : null);
 
   return (
     <>
       <Part id="col-hero" label="COLLECTION HERO — TEMPLATE" edit={edit}>
         {!banner ? (
           <div style={sx('padding:' + Math.round(heroPadY * 0.55) + 'px max(' + padX + 'px, calc((100% - 1120px)/2)) ' + heroPadY + 'px; background:' + cHero.bg + '; color:' + cHero.fg + ';' + (centered ? ' text-align:center; display:flex; flex-direction:column; align-items:center;' : ''))}>
-            <div onClick={ctx.preview && ctx.onShop ? (e) => { e.stopPropagation(); ctx.onShop(); } : undefined} style={sx(crumb)}>{tx('shop.crumb')} <span style={{ opacity: 0.5 }}>/</span> {col.n}</div>
+            <div style={sx(crumb.replace('cursor:pointer;', ''))}><span onClick={ctx.preview && ctx.onShop ? (e) => { e.stopPropagation(); ctx.onShop(); } : undefined} style={{ cursor: 'pointer' }}>{tx('shop.crumb')}</span> <span style={{ opacity: 0.5 }}>/</span> {parentCrumb(0.5)}{col.n}</div>
             <div style={sx(headFont + 'font-size:' + (mob ? 30 : 44) + 'px; line-height:1.06; margin-top:10px;')}>{col.n}</div>
             <Editable secId="__sys:col" k="sub" value={cp.sub} style={'font-family:' + F.b + '; font-size:' + (mob ? 13.5 : 15) + 'px; color:' + cHero.sub + '; margin-top:10px; max-width:520px;'} multiline preview={ctx.preview} />
             <div style={sx('font-family:' + F.b + '; font-size:13px; color:' + cHero.sub + '; margin-top:10px;')}>{tx(cnt === 1 ? 'shop.pieces1' : 'shop.piecesN', { n: cnt })}</div>
@@ -318,7 +328,7 @@ export function CollectionPage({ ctx, sys, col, edit }) {
             </div>
             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,11,8,0.68), rgba(10,11,8,0.08) 60%)', pointerEvents: 'none' }} />
             <div style={sx('position:absolute; left:' + padX + 'px; right:' + padX + 'px; bottom:' + (mob ? 24 : 34) + 'px; z-index:2;')}>
-              <div onClick={ctx.preview && ctx.onShop ? (e) => { e.stopPropagation(); ctx.onShop(); } : undefined} style={sx(crumb + 'color:rgba(255,255,255,0.8);')}>{tx('shop.crumb')} <span style={{ opacity: 0.55 }}>/</span> {col.n}</div>
+              <div style={sx(crumb.replace('cursor:pointer;', '') + 'color:rgba(255,255,255,0.8);')}><span onClick={ctx.preview && ctx.onShop ? (e) => { e.stopPropagation(); ctx.onShop(); } : undefined} style={{ cursor: 'pointer' }}>{tx('shop.crumb')}</span> <span style={{ opacity: 0.55 }}>/</span> {parentCrumb(0.55)}{col.n}</div>
               <div style={sx(headFont + 'font-size:' + (mob ? 30 : 44) + 'px; line-height:1.06; margin-top:8px; color:#FFFFFF;')}>{col.n}</div>
               <Editable secId="__sys:col" k="sub" value={cp.sub} style={'font-family:' + F.b + '; font-size:' + (mob ? 13 : 14.5) + 'px; color:rgba(255,255,255,0.85); margin-top:8px; max-width:520px;'} multiline preview={ctx.preview} />
               <div style={sx('font-family:' + F.b + '; font-size:12.5px; color:rgba(255,255,255,0.75); margin-top:8px;')}>{tx(cnt === 1 ? 'shop.pieces1' : 'shop.piecesN', { n: cnt })}</div>

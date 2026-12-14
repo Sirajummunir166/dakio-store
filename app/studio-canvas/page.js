@@ -31,6 +31,8 @@ export default function StudioCanvasPage() {
         ::-webkit-scrollbar-thumb { background:rgba(27,30,21,0.16); border-radius:99px; }
         ::-webkit-scrollbar-track { background:transparent; }
         .st-sec:hover { outline:2px dashed rgba(154,176,44,0.9); outline-offset:-2px; }
+        .st-hero-rs { opacity:0; transition:opacity .12s ease; }
+        .st-sec:hover .st-hero-rs, .st-hero-rs.on, .st-hero-rs:focus-visible { opacity:1; }
         .st-zone { opacity:0; transition:opacity .12s ease; }
         .st-zone:hover { opacity:1; }
         .st-endzone { opacity:0.4; transition:opacity .12s; }

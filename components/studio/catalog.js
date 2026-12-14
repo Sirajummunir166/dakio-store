@@ -5,7 +5,9 @@
 // Shape (keep in sync with dakio-api/src/lib/studioCatalog.js and
 // dakio-merchant/src/store-studio/catalogUtils.js):
 //   products:    { id, n, pr, was, col, stock, rank, isNew, arch, img?, slug? }
-//   collections: { id, n, slug? }
+//   collections: { id, n, slug?, pid? }   (pid = parent category id, menuTree.js)
+
+import { colDescIds } from './menuTree.js';
 
 export const DEMO_CATALOG = {
   products: [
@@ -52,7 +54,11 @@ export function prodTag(p) {
 }
 
 export const colOf = (cat, id) => cat.collections.find((c) => c.id === id);
-export const colCount = (cat, id) => cat.products.filter((p) => p.col === id && !p.arch).length;
+// A category counts (and lists) its subcategories' products too (menuTree.js).
+export const colCount = (cat, id) => {
+  const ids = colDescIds(cat.collections, id);
+  return cat.products.filter((p) => ids.has(p.col) && !p.arch).length;
+};
 export const liveProds = (cat) => cat.products.filter((p) => !p.arch);
 
 // Resolve a feat section's product list from the live catalog.
@@ -71,7 +77,10 @@ export function pickFeat(sec, cat) {
   if (r === 'best') list = list.slice().sort((a, b) => a.rank - b.rank);
   else if (r === 'new') list = list.slice().sort((a, b) => ((b.isNew ? 1 : 0) - (a.isNew ? 1 : 0)) || (a.rank - b.rank));
   else if (r === 'sale') list = list.filter((x) => x.was);
-  else if (r === 'col') list = list.filter((x) => x.col === (p.col || (cat.collections[0] && cat.collections[0].id)));
+  else if (r === 'col') {
+    const ids = colDescIds(cat.collections, p.col || (cat.collections[0] && cat.collections[0].id));
+    list = list.filter((x) => ids.has(x.col));
+  }
   return list.slice(0, Math.max(2, Math.min(8, p.count || 4)));
 }
 
