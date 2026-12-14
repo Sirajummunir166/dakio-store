@@ -9,15 +9,21 @@ import { optImg, optSrcSet } from './imageDelivery';
 // x/y = object-position percentages (0–100), z = zoom (1–4).
 export const ImgCtx = createContext({ crops: {}, cropTarget: null, setCropTarget: null, onCrop: null, uiLang: 'en' });
 
+// Zoom range for a crop: under 1 the photo shrinks inside its frame (the
+// whole photo, as small as the owner wants), over 1 it grows (owner,
+// 2026-12-14). dakio-api studioValidation checks the same range.
+export const ZOOM_MIN = 0.2;
+export const ZOOM_MAX = 6;
+
 export function cropStyle(crop, fit) {
   const c = crop || {};
   const x = typeof c.x === 'number' ? c.x : 50;
   const y = typeof c.y === 'number' ? c.y : 50;
-  const z = typeof c.z === 'number' && c.z > 1 ? c.z : 1;
+  const z = typeof c.z === 'number' && c.z > 0 ? c.z : 1;
   return {
     width: '100%', height: '100%', objectFit: fit, display: 'block',
     objectPosition: x + '% ' + y + '%',
-    ...(z > 1 ? { transform: 'scale(' + z + ')', transformOrigin: x + '% ' + y + '%' } : {}),
+    ...(z !== 1 ? { transform: 'scale(' + z + ')', transformOrigin: x + '% ' + y + '%' } : {}),
   };
 }
 
@@ -116,7 +122,8 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
       const d0 = dragRef.current;
       if (!d0 || !boxRef.current) return;
       const r = boxRef.current.getBoundingClientRect();
-      const z = d0.d.z || 1;
+      // Zoomed out, a drag moves the photo at the pointer's pace, not faster.
+      const z = Math.max(1, d0.d.z || 1);
       setDraft({
         ...d0.d,
         x: clamp(d0.d.x - ((ev.clientX - d0.x) / Math.max(1, r.width)) * (120 / z), 0, 100),
@@ -140,7 +147,7 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
     const onWheel = (e) => {
       e.stopPropagation();
       e.preventDefault();
-      setDraft((d) => (d ? { ...d, z: clamp(d.z - e.deltaY * 0.0015, 1, 4) } : d));
+      setDraft((d) => (d ? { ...d, z: clamp(d.z - e.deltaY * 0.0015 * Math.max(0.5, d.z), ZOOM_MIN, ZOOM_MAX) } : d));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -218,6 +225,23 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
           <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2, backgroundImage: 'linear-gradient(rgba(255,255,255,0.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.25) 1px, transparent 1px)', backgroundSize: '33.34% 33.34%' }} />
           <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 3, padding: '5px 11px', borderRadius: 99, background: '#1A1D12', color: '#f4f6ec', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 10.5, fontWeight: 800, letterSpacing: '0.4px', pointerEvents: 'none' }}>
             {tx('DRAG TO REFRAME · SCROLL TO ZOOM')}{aspect ? ' · ' + String(aspect).replace('/', ':') : ''}
+          </div>
+          {/* Zoom out / in by button too, with the size shown: smaller than the
+              frame down to 20%, bigger up to 600%. */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            style={{ position: 'absolute', bottom: 10, left: 10, zIndex: 3, display: 'flex', alignItems: 'center', gap: 4, padding: 4, borderRadius: 99, background: '#1A1D12', color: '#f4f6ec', fontFamily: "'Hanken Grotesk',sans-serif", fontSize: 11.5, fontWeight: 800, boxShadow: '0 8px 22px rgba(26,29,18,0.35)' }}
+          >
+            {[['−', -1], [null, 0], ['+', 1]].map(([label, dir]) => (dir ? (
+              <button key={dir} type="button" aria-label={tx(dir < 0 ? 'Zoom out' : 'Zoom in')}
+                onClick={() => setDraft((d) => (d ? { ...d, z: clamp(Math.round((d.z * (dir < 0 ? 1 / 1.15 : 1.15)) * 100) / 100, ZOOM_MIN, ZOOM_MAX) } : d))}
+                style={{ width: 28, height: 28, borderRadius: 99, border: 'none', cursor: 'pointer', background: '#C6F035', color: '#1A1D12', fontSize: 16, fontWeight: 800, lineHeight: 1, fontFamily: 'inherit' }}>{label}</button>
+            ) : (
+              <button key="fit" type="button" title={tx('Back to 100%')} onClick={() => setDraft((d) => (d ? { ...d, z: 1 } : d))}
+                style={{ minWidth: 46, background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: 11.5, fontWeight: 800, fontFamily: 'inherit' }}>{Math.round((draft?.z || 1) * 100)}%</button>
+            )))}
           </div>
           <div
             onClick={(e) => { e.stopPropagation(); finish(); }}
