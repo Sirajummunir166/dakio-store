@@ -214,6 +214,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
     onLink,
     // System-page navigation (Phase 8) — real URLs
     onShop: () => { window.location.href = (basePath || '') + '/shop'; },
+    onHome: () => { window.location.href = basePath || '/'; },
     onCollection: (c2) => { if (c2 && c2.slug) window.location.href = `${basePath}/shop/${c2.slug}`; },
     onProduct: (pr) => { if (pr && pr.slug) window.location.href = `${basePath}/p/${pr.slug}`; },
     onClearQ: () => { window.location.href = (basePath || '') + '/shop'; },
@@ -476,6 +477,10 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
   // A category link with subcategories carries them as `children` (menuTree.js):
   // a dropdown on computers, an expandable group in the phone drawer.
   const navItems = headerMenuTree(doc.menus?.header || [], collections);
+  // Checkout has no site header at all, as on Stripe: the store's logo and a
+  // way back to the website sit inside the checkout (CheckoutPage brand), so
+  // the shopper is not led away mid-order (owner, 2026-12-15).
+  const bareHeader = !!system && system.kind === 'checkout';
   // The site-wide announcement bar (doc.ann) sits above the header. Its end
   // time is checked once mounted: the first render matches the server's.
   const annSec = embed ? null : annFor(doc, { home: !system && page.id === 'home', checkout: system?.kind === 'checkout', now: annNow });
@@ -539,7 +544,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
       {embed ? null : (<>
       {annSec && renderSection(annSec)}
       {/* store nav */}
-      <div data-site-header="" style={{ position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: mob ? '15px 20px' : `18px max(${padX}px, calc((100% - 1120px)/2))`, borderBottom: '1px solid ' + base.line }}>
+      {!bareHeader && <div data-site-header="" style={{ position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: mob ? '15px 20px' : `18px max(${padX}px, calc((100% - 1120px)/2))`, borderBottom: '1px solid ' + base.line }}>
         <a href={standalone ? `${basePath}/book${carry}` : (basePath || '/')} className="studio-nav-link" style={{ display: 'block' }}>
           {brandText ? (
             <div style={{ fontFamily: wm.family, fontWeight: wm.weight, fontSize: mob ? 20 : 23, letterSpacing: wm.ls, ...(wm.transform !== 'none' ? { textTransform: wm.transform } : {}) }}>
@@ -618,7 +623,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
           {mob && navItems.length > 0 ? <button type="button" onClick={() => setMenuOpen(true)} aria-label={words.menu} style={{ display: 'flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 2 }}><MenuIcon /></button> : null}
         </div>
         )}
-      </div>
+      </div>}
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} items={navItems.map(navEntry)} P={P} F={F} C={C} base={base} words={words} footer={menuFooter} />
       </>)}
 
@@ -626,7 +631,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
         system.kind === 'shop' ? <ShopPage ctx={ctx} sys={doc.sys || {}} q={system.q} />
         : system.kind === 'col' ? <CollectionPage ctx={ctx} sys={doc.sys || {}} col={system.col} />
         : system.kind === 'cart' ? <CartPage ctx={ctx} sys={doc.sys || {}} />
-        : system.kind === 'checkout' ? <CheckoutPage ctx={ctx} sys={doc.sys || {}} />
+        : system.kind === 'checkout' ? <CheckoutPage ctx={ctx} sys={doc.sys || {}} brand={{ name: brandName, logo: !brandText && assets['st-brand-logo'] ? optImg(assets['st-brand-logo'], seoF, 480) : null }} />
         : system.kind === 'account' ? <AccountPage ctx={ctx} sys={doc.sys || {}} />
         : system.kind === 'services' ? <ServicesPage ctx={ctx} sys={doc.sys || {}} />
         : system.kind === 'service' ? <ServicePage ctx={ctx} service={system.service} />
