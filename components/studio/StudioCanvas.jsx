@@ -369,6 +369,8 @@ export default function StudioCanvas() {
   // Every header link, as on the live store (SST-57).
   // Category links carry their subcategories (menuTree.js), as on the live store.
   const navItems = headerMenuTree(doc.menus.header || [], cat.collections);
+  // Checkout has no site header, as on the live site (PublicSite): its logo sits inside it.
+  const bareHeader = sysKind === 'checkout';
   // The header's mode (W0) — the same parts the public site renders. In edit
   // mode a click opens the Menus panel; in preview it follows the link.
   const bar = barOf(doc);
@@ -424,8 +426,8 @@ export default function StudioCanvas() {
           </div>
         )}
 
-        {/* store nav (theme-owned) — funnels are chrome-free */}
-        {!fn && (
+        {/* store nav (theme-owned) — funnels and checkout are chrome-free */}
+        {!fn && !bareHeader && (
           <div
             onClick={(e) => { e.stopPropagation(); if (!preview) send('navMenus', {}); }}
             style={{ position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: mob ? '15px 20px' : `18px max(${padX}px, calc((100% - 1120px)/2))`, borderBottom: '1px solid ' + base.line, cursor: 'pointer' }}
@@ -586,7 +588,7 @@ export default function StudioCanvas() {
                     onCheckout: () => send('sysNav', { page: 'sys-checkout' }),
                     onAccount: () => send('sysNav', { page: 'sys-account' }),
                   };
-                  return sysKind === 'cart' ? <CartPage ctx={demoCtx} sys={sys} edit={edit} /> : <CheckoutPage ctx={demoCtx} sys={sys} edit={edit} />;
+                  return sysKind === 'cart' ? <CartPage ctx={demoCtx} sys={sys} edit={edit} /> : <CheckoutPage ctx={demoCtx} sys={sys} edit={edit} brand={{ name: brandName, logo: !brandText && (doc.assets || {})['st-brand-logo'] ? doc.assets['st-brand-logo'] : null }} />;
                 }
                 if (sysKind === 'account') return <AccountPage ctx={{ ...sysCtx, onAccount: () => { } }} sys={sys} edit={edit} />;
                 return <ProductPage ctx={{ ...sysCtx, onCart: () => send('sysNav', { page: 'sys-cart' }) }} sys={sys} product={curPr} edit={edit} />;

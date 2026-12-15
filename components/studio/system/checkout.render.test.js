@@ -36,7 +36,7 @@ test('checkout: one look for every store, every part still there', { skip: esbui
     const cat = { products: [{ id: 'p1', n: 'Khimar 5116', pr: 1480, sizes: 'S,M,L' }, { id: 'p2', n: 'Silk Hijab', pr: 890 }] };
     const draw = (theme, extra = {}) => B.renderToStaticMarkup(B.createElement(B.CheckoutPage, {
       ctx: { ...B.resolveTheme(theme), mob: false, preview: true, theme: { lang: 'en', ...theme }, assets: {}, cat, demoBag: [{ pid: 'p1', qty: 1, size: 'M' }, { pid: 'p2', qty: 2 }], store: { deliveryInsideDhaka: 60, deliveryOutsideDhaka: 120 }, ...extra },
-      sys: {},
+      sys: {}, brand: { name: 'Rongdhonu', logo: null },
     }));
 
     const a = draw({ p: 'porcelain', f: 'clean', c: 'soft' });
@@ -45,9 +45,13 @@ test('checkout: one look for every store, every part still there', { skip: esbui
     assert.match(a, /font-family:&#x27;Inter&#x27;,&#x27;Hind Siliguri&#x27;/);
     assert.doesNotMatch(a, /Hanken Grotesk|Cormorant/);
 
-    for (const part of ['Khimar 5116', 'Silk Hijab', '৳3,260', 'Discount code', 'Select district', 'Cash on delivery', 'Pay online', 'bKash', 'Nagad', 'Place order', 'We call to confirm', 'SSL secure', '7-day easy exchange', 'Back to bag', 'Order note', 'Full name', 'Phone number'])
+    for (const part of ['Khimar 5116', 'Silk Hijab', '৳3,260', 'Discount code', 'Select district', 'Cash on delivery', 'Pay online', 'bKash', 'Nagad', 'Place order', 'We call to confirm', 'SSL secure', '7-day easy exchange', 'Order note', 'Full name', 'Phone number'])
       assert.ok(a.includes(part), part);
     assert.doesNotMatch(a, /FULL NAME|PHONE NUMBER/, 'labels in sentence case');
+    // The store at the top, as on Stripe: a back arrow and its name (or logo), back to the website.
+    assert.match(a, /aria-label="Back to store"/);
+    assert.match(a, /Rongdhonu/);
+    assert.doesNotMatch(a, /Back to bag/);
 
     const bn = draw({ p: 'porcelain', f: 'clean', c: 'soft', lang: 'bn' });
     assert.match(bn, /ক্যাশ অন ডেলিভারি/);

@@ -204,7 +204,7 @@ export function CartPage({ ctx, sys, edit }) {
 // Payment-method choice (cod/bkash/nagad) is kept from the Studio version; the
 // old route only ever offered COD. Drawn Stripe-style and the same on every
 // store (2026-12-15): its own font and colours, not the theme's (see CO).
-export function CheckoutPage({ ctx, sys, edit }) {
+export function CheckoutPage({ ctx, sys, edit, brand }) {
   const { mob } = ctx;
   const tx = siteText(ctx.theme?.lang);
   const cs = sys10t(sys, 'checkout', tx);
@@ -369,7 +369,7 @@ export function CheckoutPage({ ctx, sys, edit }) {
   const head = (
     <>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" precedence="default" />
-      <style>{'@keyframes dkco-spin{to{transform:rotate(360deg)}}@keyframes dkco-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}.dkco input::placeholder,.dkco textarea::placeholder{color:#9aa1ab}.dkco input:focus,.dkco textarea:focus{border-color:#1a1f36!important;box-shadow:0 0 0 3px rgba(26,31,54,.12)!important}.dkco select:focus{outline:2px solid rgba(26,31,54,.25);outline-offset:-2px}'}</style>
+      <style>{'@keyframes dkco-spin{to{transform:rotate(360deg)}}@keyframes dkco-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}.dkco input::placeholder,.dkco textarea::placeholder{color:#9aa1ab}.dkco input:focus,.dkco textarea:focus{border-color:#1a1f36!important;box-shadow:0 0 0 3px rgba(26,31,54,.12)!important}.dkco select:focus{outline:2px solid rgba(26,31,54,.25);outline-offset:-2px}.dkco-back:hover{background:#eef0f3}'}</style>
     </>
   );
   const page = { fontFamily: CO.font, color: CO.ink, background: CO.bg, WebkitFontSmoothing: 'antialiased' };
@@ -527,9 +527,23 @@ export function CheckoutPage({ ctx, sys, edit }) {
     );
   }
 
-  const backToBag = (
-    <div role="button" onClick={ctx.preview && ctx.onCart ? () => ctx.onCart() : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 500, color: CO.sub, cursor: 'pointer' }}>
-      <Ico d={IC.back} size={16} />{tx('checkout.backToBag')}
+  // The store, as on Stripe: no site header above the checkout (PublicSite
+  // and the canvas leave it out); a back arrow and the store's logo, or its
+  // name, at the top, both leading back to the website's home page, not the
+  // bag (owner, 2026-12-15). brand = { name, logo } from the site.
+  const toSite = ctx.onHome || (ctx.onGoPage ? () => ctx.onGoPage('home') : ctx.onShop);
+  const goSite = ctx.preview && toSite ? () => toSite() : undefined;
+  const storeName = (brand && brand.name) || (ctx.theme && ctx.theme.brandName) || '';
+  const storeRow = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+      <span role="button" className="dkco-back" onClick={goSite} aria-label={tx('checkout.backToStore')} title={tx('checkout.backToStore')} style={{ width: 30, height: 30, marginLeft: -6, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', color: CO.sub, cursor: 'pointer', flexShrink: 0 }}>
+        <Ico d={IC.back} size={18} />
+      </span>
+      <span role="link" onClick={goSite} title={tx('checkout.backToStore')} style={{ display: 'flex', alignItems: 'center', minWidth: 0, cursor: 'pointer' }}>
+        {brand && brand.logo
+          ? <img src={brand.logo} alt={storeName} style={{ height: 28, maxWidth: 170, width: 'auto', objectFit: 'contain', objectPosition: 'left', display: 'block' }} />
+          : <span style={{ fontSize: 15, fontWeight: 600, color: CO.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{storeName}</span>}
+      </span>
     </div>
   );
   const radio = (on) => <span style={{ width: 16, height: 16, borderRadius: 99, flexShrink: 0, boxSizing: 'border-box', border: on ? '5px solid ' + CO.ink : '1.5px solid #c4c9d2', background: CO.bg }} />;
@@ -649,7 +663,7 @@ export function CheckoutPage({ ctx, sys, edit }) {
     return (
       <div className="dkco" style={page}>
         {head}
-        <div style={{ padding: '14px 20px', borderBottom: '1px solid ' + CO.line }}>{backToBag}</div>
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid ' + CO.line }}>{storeRow}</div>
         <div style={{ background: CO.soft, borderBottom: '1px solid ' + CO.line }}>
           <div role="button" aria-expanded={summaryOpen} onClick={(e) => { e.stopPropagation(); setSummaryOpen((v) => !v); }} style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', fontSize: 14 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>{tx('checkout.summaryCount', { n: nItems })}<Ico d={summaryOpen ? IC.up : IC.down} size={14} /></span>
@@ -667,7 +681,7 @@ export function CheckoutPage({ ctx, sys, edit }) {
       {head}
       <div style={{ flex: 1, background: CO.soft, display: 'flex', justifyContent: 'flex-end', padding: '44px 56px 56px' }}>
         <div style={{ width: '100%', maxWidth: 400 }}>
-          {backToBag}
+          {storeRow}
           <div style={{ marginTop: 28, color: CO.sub, fontSize: 15, fontWeight: 500 }}>{tx('checkout.head')}</div>
           <div style={{ fontSize: 36, fontWeight: 600, letterSpacing: '-0.8px', marginTop: 4, ...money }}>{fmtPr(total)}</div>
           <div style={{ marginTop: 28 }}>{summaryBlock}</div>
