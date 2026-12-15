@@ -53,6 +53,14 @@ test('checkout: one look for every store, every part still there', { skip: esbui
     assert.match(a, /Rongdhonu/);
     assert.doesNotMatch(a, /Back to bag/);
 
+    // An empty bag still has the store and the way back at the top (no site header or footer on checkout).
+    const empty = B.renderToStaticMarkup(B.createElement(B.CheckoutPage, {
+      ctx: { ...B.resolveTheme({}), mob: false, preview: true, theme: { lang: 'en' }, assets: {}, cat, demoBag: [], store: {} }, sys: {}, brand: { name: 'Rongdhonu', logo: null },
+    }));
+    assert.match(empty, /Your bag is empty/);
+    assert.match(empty, /aria-label="Back to store"/);
+    assert.match(empty, /Rongdhonu/);
+
     const bn = draw({ p: 'porcelain', f: 'clean', c: 'soft', lang: 'bn' });
     assert.match(bn, /ক্যাশ অন ডেলিভারি/);
     assert.match(bn, /অর্ডার করুন/);

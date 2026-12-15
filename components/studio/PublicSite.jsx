@@ -477,9 +477,9 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
   // A category link with subcategories carries them as `children` (menuTree.js):
   // a dropdown on computers, an expandable group in the phone drawer.
   const navItems = headerMenuTree(doc.menus?.header || [], collections);
-  // Checkout has no site header at all, as on Stripe: the store's logo and a
-  // way back to the website sit inside the checkout (CheckoutPage brand), so
-  // the shopper is not led away mid-order (owner, 2026-12-15).
+  // Checkout has no site header and no footer, as on Stripe: the store's logo
+  // and a way back to the website sit inside the checkout (CheckoutPage
+  // brand), so the shopper is not led away mid-order (owner, 2026-12-15).
   const bareHeader = !!system && system.kind === 'checkout';
   // The site-wide announcement bar (doc.ann) sits above the header. Its end
   // time is checked once mounted: the first render matches the server's.
@@ -642,7 +642,7 @@ export default function PublicSite({ doc, pageId, basePath = '', products = [], 
       ) : (
         (page.sections || []).map(renderSection)
       )}
-      {doc.footer && !embed && renderSection(doc.footer)}
+      {doc.footer && !embed && !bareHeader && renderSection(doc.footer)}
       <CartPanel ctx={ctx} open={cartOpen} onClose={() => setCartOpen(false)} />
       {/* Floating WhatsApp / call bubbles (bubbles.js): stacked above the
           Website chat bubble when it shows here — not on a shared draft preview,

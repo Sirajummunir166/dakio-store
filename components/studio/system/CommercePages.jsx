@@ -63,12 +63,24 @@ export function deliveryNote(ctx, goods = null) {
 // Shared with CartPanel (the header/add-to-cart preview drawer) so the bag
 // totals are identical everywhere they're shown.
 export function useBag(ctx) {
+  return useBagState(ctx).bag;
+}
+
+// The bag, and whether it is known yet: on a live store the lines come from
+// localStorage after mount, and a line whose product is not in the page's
+// catalogue waits for its fetch. Until both are done the bag only looks
+// empty — the checkout draws a skeleton then, never "Your bag is empty"
+// (owner, 2026-12-15: no flicker). The canvas's demo bag is known at once.
+export function useBagState(ctx) {
   const [tick, setTick] = useState(0);
   const [mounted, setMounted] = useState(false);
   // Products of bag lines the page's catalogue does not hold, read by id —
   // a line added on a product page outside the list used to vanish from the
   // drawer, /cart and /checkout (Store Studio audit SST-30). id → product|null.
   const [fetched, setFetched] = useState({});
+  // Products whose fetch failed: settled for "is the bag known", still
+  // retried on the next change (they stay out of `fetched`).
+  const [given, setGiven] = useState({});
   useEffect(() => {
     setMounted(true);
     if (!ctx.storeSlug) return;
@@ -84,7 +96,7 @@ export function useBag(ctx) {
     ctx.fetchProducts(missing).then((list) => {
       if (dead) return;
       setFetched((f) => ({ ...f, ...Object.fromEntries(missing.map((id) => [id, (list || []).find((p) => p.id === id) || null])) }));
-    }).catch(() => {});
+    }).catch(() => { if (!dead) setGiven((g) => ({ ...g, ...Object.fromEntries(missing.map((id) => [id, true])) })); });
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, ctx.storeSlug, ctx.cat, tick, fetched]);
@@ -99,10 +111,11 @@ export function useBag(ctx) {
         return { ...l, p: p ? { ...p, pr: priceFor(p, l.size) } : p };
       })
       .filter((l) => l.p && !l.p.arch);
+    const waiting = !!ctx.fetchProducts && lines.some((l) => !catProduct(ctx.cat, l.pid) && !(l.pid in fetched) && !given[l.pid]);
     // An add-on beside its main product: the together price, by the server's rule.
-    return priceAddOns(bag, ctx.cat);
+    return { bag: priceAddOns(bag, ctx.cat), ready: !ctx.storeSlug || (mounted && !waiting) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx.storeSlug, ctx.cat, tick, mounted, ctx.demoBag, fetched]);
+  }, [ctx.storeSlug, ctx.cat, tick, mounted, ctx.demoBag, fetched, given]);
 }
 
 // A bag line's quantity; the public store's ctx.setLineQty also reports
@@ -208,7 +221,15 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
   const { mob } = ctx;
   const tx = siteText(ctx.theme?.lang);
   const cs = sys10t(sys, 'checkout', tx);
-  const bag = useBag(ctx);
+  const { bag, ready: bagReady } = useBagState(ctx);
+  // The skeleton stays at least a moment, so a fast load fades in instead of blinking.
+  const [held, setHeld] = useState(!!ctx.storeSlug);
+  useEffect(() => {
+    if (!held) return undefined;
+    const t = setTimeout(() => setHeld(false), 350);
+    return () => clearTimeout(t);
+  }, [held]);
+  const loading = !bagReady || held;
   // Payment methods group into two cards (Cash on Delivery / Pay online) —
   // "Pay online" bundles whichever of bKash/Nagad the merchant has enabled,
   // matching the theme-editor's Veluna preview. No card/gateway logos: there's
@@ -369,7 +390,7 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
   const head = (
     <>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" precedence="default" />
-      <style>{'@keyframes dkco-spin{to{transform:rotate(360deg)}}@keyframes dkco-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}.dkco input::placeholder,.dkco textarea::placeholder{color:#9aa1ab}.dkco input:focus,.dkco textarea:focus{border-color:#1a1f36!important;box-shadow:0 0 0 3px rgba(26,31,54,.12)!important}.dkco select:focus{outline:2px solid rgba(26,31,54,.25);outline-offset:-2px}.dkco-back:hover{background:#eef0f3}'}</style>
+      <style>{'@keyframes dkco-spin{to{transform:rotate(360deg)}}@keyframes dkco-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}.dkco input::placeholder,.dkco textarea::placeholder{color:#9aa1ab}.dkco input:focus,.dkco textarea:focus{border-color:#1a1f36!important;box-shadow:0 0 0 3px rgba(26,31,54,.12)!important}.dkco select:focus{outline:2px solid rgba(26,31,54,.25);outline-offset:-2px}.dkco-back:hover{background:#eef0f3}@keyframes dkco-shimmer{0%{background-position:-480px 0}100%{background-position:480px 0}}@keyframes dkco-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.dkco-sk{background:#eceef2 linear-gradient(90deg,#eceef2 0,#f6f7f9 40%,#eceef2 80%) no-repeat;background-size:480px 100%;animation:dkco-shimmer 1.3s ease-in-out infinite;border-radius:7px}.dkco-in{animation:dkco-in .32s ease-out both}@media (prefers-reduced-motion:reduce){.dkco-sk{animation:none}.dkco-in{animation:none}}'}</style>
     </>
   );
   const page = { fontFamily: CO.font, color: CO.ink, background: CO.bg, WebkitFontSmoothing: 'antialiased' };
@@ -459,6 +480,26 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
     </>
   );
 
+  // The store, as on Stripe: no site header above the checkout (PublicSite
+  // and the canvas leave it out); a back arrow and the store's logo, or its
+  // name, at the top, both leading back to the website's home page, not the
+  // bag (owner, 2026-12-15). brand = { name, logo } from the site.
+  const toSite = ctx.onHome || (ctx.onGoPage ? () => ctx.onGoPage('home') : ctx.onShop);
+  const goSite = ctx.preview && toSite ? () => toSite() : undefined;
+  const storeName = (brand && brand.name) || (ctx.theme && ctx.theme.brandName) || '';
+  const storeMark = brand && brand.logo
+    ? <img src={brand.logo} alt={storeName} style={{ height: 28, maxWidth: 170, width: 'auto', objectFit: 'contain', objectPosition: 'left', display: 'block' }} />
+    : <span style={{ fontSize: 15, fontWeight: 600, color: CO.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{storeName}</span>;
+  const storeRow = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+      <span role="button" className="dkco-back" onClick={goSite} aria-label={tx('checkout.backToStore')} title={tx('checkout.backToStore')} style={{ width: 30, height: 30, marginLeft: -6, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', color: CO.sub, cursor: 'pointer', flexShrink: 0 }}>
+        <Ico d={IC.back} size={18} />
+      </span>
+      <span role="link" onClick={goSite} title={tx('checkout.backToStore')} style={{ display: 'flex', alignItems: 'center', minWidth: 0, cursor: 'pointer' }}>
+        {storeMark}
+      </span>
+    </div>
+  );
   /* ── OTP verification screen ──────────────────────────────── */
   if (otpStep) {
     const minutesLeft = otpExpiresAt ? Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 60000)) : 5;
@@ -466,6 +507,8 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
       <div className="dkco" style={{ ...page, padding: (mob ? 40 : 80) + 'px 20px' }}>
         {head}
         <div style={{ maxWidth: 400, margin: '0 auto' }}>
+          {/* The store only: mid-code the one way back is to the form, just below. */}
+          <div style={{ display: 'flex', marginBottom: 30 }}>{storeMark}</div>
           <div role="button" onClick={() => { setOtpStep(false); setOtpInput(''); setOtpErr(null); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 500, color: CO.sub, cursor: 'pointer' }}>
             <Ico d={IC.back} size={16} />{tx('checkout.back')}
           </div>
@@ -501,8 +544,9 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
 
   if (done) {
     return (
-      <div className="dkco" style={{ ...page, padding: (mob ? 56 : 90) + 'px 20px', textAlign: 'center' }}>
+      <div className="dkco" style={{ ...page, padding: (mob ? 20 : 32) + 'px 20px ' + (mob ? 56 : 90) + 'px', textAlign: 'center' }}>
         {head}
+        <div style={{ maxWidth: 1120, margin: '0 auto ' + (mob ? 36 : 56) + 'px', textAlign: 'left' }}>{storeRow}</div>
         <div style={{ margin: '0 auto', width: 60, height: 60, borderRadius: 99, background: '#ecfdf3', color: CO.ok, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'dkco-pop .4s ease both' }}>
           <Ico d={IC.check} size={28} sw={2.6} />
         </div>
@@ -517,35 +561,70 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
     );
   }
 
+  // The bag is not known yet: a skeleton in the checkout's own shape.
+  if (loading) {
+    const sk = (w, h, extra) => <div className="dkco-sk" style={{ width: w, height: h, ...extra }} />;
+    const line = (n) => (
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+        {sk(48, 48, { borderRadius: 8, flexShrink: 0 })}
+        <div style={{ flex: 1 }}>{sk('62%', 13)}{sk('38%', 11, { marginTop: 9 })}</div>
+        {sk(n, 13)}
+      </div>
+    );
+    const field = (label = '30%') => <div style={{ marginTop: 16 }}>{sk(label, 12)}{sk('100%', 44, { marginTop: 8 })}</div>;
+    const formSk = (
+      <>
+        {sk('48%', 18)}
+        {field('28%')}{field('34%')}{field('22%')}
+        <div style={{ marginTop: 26 }}>{sk('30%', 12)}{sk('100%', 110, { marginTop: 8 })}</div>
+        <div style={{ marginTop: 30 }}>{sk('40%', 18)}{sk('100%', 124, { marginTop: 14, borderRadius: 8 })}</div>
+        {sk('100%', 48, { marginTop: 22, borderRadius: 8 })}
+      </>
+    );
+    const storeSk = <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{sk(22, 22, { borderRadius: 99 })}{sk(120, 22)}</div>;
+    return (
+      <div className="dkco" style={page} aria-busy="true" aria-label={tx('checkout.head')}>
+        {head}
+        {mob ? (
+          <>
+            <div style={{ padding: '14px 20px', borderBottom: '1px solid ' + CO.line }}>{storeSk}</div>
+            <div style={{ padding: '15px 20px', background: CO.soft, borderBottom: '1px solid ' + CO.line, display: 'flex', justifyContent: 'space-between' }}>{sk('44%', 14)}{sk(64, 14)}</div>
+            <div style={{ padding: '24px 20px 48px' }}>{formSk}</div>
+          </>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'stretch' }}>
+            <div style={{ flex: 1, background: CO.soft, display: 'flex', justifyContent: 'flex-end', padding: '44px 56px 56px' }}>
+              <div style={{ width: '100%', maxWidth: 400 }}>
+                {storeSk}
+                {sk(90, 14, { marginTop: 30 })}
+                {sk(170, 36, { marginTop: 10 })}
+                <div style={{ marginTop: 30, display: 'flex', flexDirection: 'column', gap: 18 }}>{line(56)}{line(64)}</div>
+                <div style={{ height: 1, background: CO.line, margin: '22px 0' }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>{sk('34%', 13)}{sk(60, 13)}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14 }}>{sk('46%', 13)}{sk(44, 13)}</div>
+                {sk('100%', 44, { marginTop: 16 })}
+              </div>
+            </div>
+            <div style={{ flex: 1, background: CO.bg, borderLeft: '1px solid #e6e8ec', padding: '44px 56px 56px' }}>
+              <div style={{ width: '100%', maxWidth: 420 }}>{formSk}</div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (bag.length === 0) {
     return (
-      <div className="dkco" style={{ ...page, padding: (mob ? 56 : 90) + 'px 20px', textAlign: 'center' }}>
+      <div className="dkco dkco-in" style={{ ...page, padding: (mob ? 20 : 32) + 'px 20px ' + (mob ? 56 : 90) + 'px', textAlign: 'center' }}>
         {head}
+        <div style={{ maxWidth: 1120, margin: '0 auto ' + (mob ? 36 : 56) + 'px', textAlign: 'left' }}>{storeRow}</div>
         <div style={{ fontSize: 15, color: CO.sub, marginBottom: 20 }}>{tx('checkout.emptyBag')}</div>
         <div role="button" onClick={ctx.preview && ctx.onShop ? () => ctx.onShop() : undefined} style={{ ...button, display: 'inline-flex' }}>{tx('cart.browse')}</div>
       </div>
     );
   }
 
-  // The store, as on Stripe: no site header above the checkout (PublicSite
-  // and the canvas leave it out); a back arrow and the store's logo, or its
-  // name, at the top, both leading back to the website's home page, not the
-  // bag (owner, 2026-12-15). brand = { name, logo } from the site.
-  const toSite = ctx.onHome || (ctx.onGoPage ? () => ctx.onGoPage('home') : ctx.onShop);
-  const goSite = ctx.preview && toSite ? () => toSite() : undefined;
-  const storeName = (brand && brand.name) || (ctx.theme && ctx.theme.brandName) || '';
-  const storeRow = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-      <span role="button" className="dkco-back" onClick={goSite} aria-label={tx('checkout.backToStore')} title={tx('checkout.backToStore')} style={{ width: 30, height: 30, marginLeft: -6, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', color: CO.sub, cursor: 'pointer', flexShrink: 0 }}>
-        <Ico d={IC.back} size={18} />
-      </span>
-      <span role="link" onClick={goSite} title={tx('checkout.backToStore')} style={{ display: 'flex', alignItems: 'center', minWidth: 0, cursor: 'pointer' }}>
-        {brand && brand.logo
-          ? <img src={brand.logo} alt={storeName} style={{ height: 28, maxWidth: 170, width: 'auto', objectFit: 'contain', objectPosition: 'left', display: 'block' }} />
-          : <span style={{ fontSize: 15, fontWeight: 600, color: CO.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{storeName}</span>}
-      </span>
-    </div>
-  );
   const radio = (on) => <span style={{ width: 16, height: 16, borderRadius: 99, flexShrink: 0, boxSizing: 'border-box', border: on ? '5px solid ' + CO.ink : '1.5px solid #c4c9d2', background: CO.bg }} />;
   const payRow = (on) => ({ display: 'flex', alignItems: 'center', gap: 12, padding: '14px', cursor: 'pointer', background: on ? CO.tint : CO.bg });
 
@@ -661,7 +740,7 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
 
   if (mob) {
     return (
-      <div className="dkco" style={page}>
+      <div className="dkco dkco-in" style={page}>
         {head}
         <div style={{ padding: '14px 20px', borderBottom: '1px solid ' + CO.line }}>{storeRow}</div>
         <div style={{ background: CO.soft, borderBottom: '1px solid ' + CO.line }}>
@@ -677,7 +756,7 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
   }
 
   return (
-    <div className="dkco" style={{ ...page, display: 'flex', alignItems: 'stretch' }}>
+    <div className="dkco dkco-in" style={{ ...page, display: 'flex', alignItems: 'stretch' }}>
       {head}
       <div style={{ flex: 1, background: CO.soft, display: 'flex', justifyContent: 'flex-end', padding: '44px 56px 56px' }}>
         <div style={{ width: '100%', maxWidth: 400 }}>
