@@ -65,6 +65,32 @@ test('hero slider and hide switches', { skip: esbuild ? false : 'esbuild is not 
     assert.match(h, /Made for the monsoon/);
     assert.match(h, /Shop now/);
 
+    // One part at a time (props.hide), on every layout.
+    h = draw({ hide: ['cta'] });
+    assert.match(h, /Made for the monsoon/);
+    assert.doesNotMatch(h, /Shop now/);
+    assert.match(h, /Our story/, 'the second button stays');
+    assert.ok(h.includes(SCRIM));
+    for (const v of ['split', 'bleed', 'min']) {
+      h = draw({ sub: 'Long line here', hide: ['head', 'cta'] }, { v });
+      assert.doesNotMatch(h, /Made for the monsoon|Shop now/, v);
+      assert.match(h, /New season/, v + ': the small line stays');
+      assert.match(h, /Our story/, v);
+      assert.match(h, /Cash on delivery/, v);
+    }
+    h = draw({ sub: 'Long line here', hide: ['sub', 'trust', 'badge'] }, { v: 'split' });
+    assert.doesNotMatch(h, /Long line here|Cash on delivery|>New</);
+    assert.match(h, /Made for the monsoon/);
+    // Split and minimal: with both buttons left out, no empty button row.
+    h = draw({ hide: ['cta', 'cta2'] }, { v: 'min' });
+    assert.doesNotMatch(h, /Shop now|Our story/);
+    assert.doesNotMatch(h, /flex-wrap:wrap;align-items:center;justify-content:center/);
+
+    // Every part left out with hide: a bare banner, as with the older switches.
+    h = draw({ hide: ['badge', 'eyebrow', 'head', 'cta', 'cta2', 'trust'] });
+    assert.ok(!h.includes(SCRIM));
+    assert.doesNotMatch(h, /Made for the monsoon|Shop now|Our story/);
+
     // Three slides: one region, three slides, the first shown, three dots.
     h = draw({ slides: [{ k: 'a', head: 'Second slide', cta: 'Go' }, { k: 'b', head: 'Third slide', txtOff: true, btnOff: true }] });
     assert.match(h, /data-hero-slider="3"/);

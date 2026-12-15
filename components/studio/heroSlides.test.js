@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE_K, autoOn, bareBanner, btnsShown, extraSlides, fitArOf, heroSlides, isSlider, moveSlide, slideImgId, slideList, slidePropKey, slideProps, slideSecs, stepSlide, textShown, writeSlides } from './heroSlides.js';
+import { BASE_K, autoOn, bareBanner, btnsShown, extraSlides, fitArOf, heroParts, heroSlides, hiddenParts, hideList, isSlider, moveSlide, partShown, slideImgId, slideList, slidePropKey, slideProps, slideSecs, stepSlide, textShown, writeSlides } from './heroSlides.js';
 
 const sec = (props, v = 'bleed') => ({ id: 's1', type: 'hero', v, props });
 
@@ -62,6 +62,48 @@ test('hide words / buttons only on the full-bleed hero', () => {
   assert.equal(bareBanner({ txtOff: true, btnOff: true }, 'bleed'), true);
   assert.equal(bareBanner({ txtOff: true }, 'bleed'), false);
   assert.equal(bareBanner({ txtOff: true, btnOff: true }, 'min'), false);
+});
+
+test('any part can be left out, on every layout', () => {
+  // Just the button.
+  assert.equal(partShown({ hide: ['cta'] }, 'split', 'cta'), false);
+  assert.equal(partShown({ hide: ['cta'] }, 'split', 'head'), true);
+  // Headline and button, on the minimal layout too.
+  const hb = { hide: ['head', 'cta'] };
+  assert.equal(partShown(hb, 'min', 'head'), false);
+  assert.equal(partShown(hb, 'min', 'eyebrow'), true);
+  assert.equal(textShown(hb, 'min'), true, 'the small line still shows');
+  assert.equal(btnsShown(hb, 'min'), false, 'no second button on this section');
+  // Unknown names are ignored.
+  assert.deepEqual([...hiddenParts({ hide: ['head', 'nope', 7] }, 'bleed')], ['head']);
+  // The older full-bleed switches still count, and only there.
+  assert.deepEqual([...hiddenParts({ txtOff: true }, 'bleed')].sort(), ['badge', 'eyebrow', 'head', 'sub', 'trust']);
+  assert.equal(hiddenParts({ txtOff: true }, 'split').size, 0);
+});
+
+test('the parts a layout draws, and a bare banner', () => {
+  assert.deepEqual(heroParts({}, 'split'), ['eyebrow', 'head', 'sub', 'cta']);
+  assert.deepEqual(heroParts({}, 'bleed'), ['eyebrow', 'head', 'cta'], 'no longer line on full-bleed');
+  assert.deepEqual(heroParts({ badgeOn: true, cta2On: true, trustOn: true }, 'bleed'), ['badge', 'eyebrow', 'head', 'cta', 'cta2', 'trust']);
+  // Every drawn part hidden: a bare banner, whichever way it was said.
+  assert.equal(bareBanner({ hide: ['eyebrow', 'head', 'cta'] }, 'bleed'), true);
+  assert.equal(bareBanner({ hide: ['eyebrow', 'head', 'cta'], cta2On: true }, 'bleed'), false, 'the second button still shows');
+  assert.equal(bareBanner({ hide: ['eyebrow', 'head'], btnOff: true }, 'bleed'), true);
+  assert.equal(bareBanner({ hide: ['eyebrow', 'head', 'sub', 'cta'] }, 'split'), false, 'only full-bleed is bare');
+  // hideList: drawing order, nothing for none.
+  assert.deepEqual(hideList(new Set(['cta', 'head'])), ['head', 'cta']);
+  assert.equal(hideList(new Set()), undefined);
+});
+
+test('a slide keeps its own hide list', () => {
+  const p = { head: 'One', hide: ['cta'], slides: [{ k: 'a', head: 'Two' }, { k: 'b', head: 'Three', hide: ['head'] }] };
+  const s = heroSlides(sec(p));
+  assert.deepEqual(s[0].props.hide, ['cta']);
+  assert.equal(s[1].props.hide, undefined, 'slide 2 shows everything');
+  assert.deepEqual(s[2].props.hide, ['head']);
+  const moved = writeSlides({ ...p }, moveSlide(slideList(p), 2, 0));
+  assert.deepEqual(moved.hide, ['head'], 'the list moves with its slide');
+  assert.deepEqual(moved.slides[0].hide, ['cta']);
 });
 
 test('stepping wraps both ways', () => {

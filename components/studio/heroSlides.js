@@ -20,15 +20,20 @@
 // A hero with at least one extra slide is a slider: it moves on by itself
 // every props.secs seconds (2 to 15, default 5) unless props.auto is false.
 //
-// txtOff / btnOff (full-bleed only, per slide): true hides the words (badge,
-// small line, headline, trust row) / the buttons, for a ready-made banner that
-// already carries its own text. With both hidden the dark shade goes too, and
-// the whole banner becomes the link.
+// What shows on a slide, part by part (every layout, per slide): props.hide
+// lists the parts that slide leaves out (HERO_PARTS), so a banner can drop
+// just its button, its headline and button, or everything for a ready-made
+// photo that already carries its own text. Older full-bleed slides say the
+// same with txtOff / btnOff (true hides the words: badge, small line,
+// headline, trust row / both buttons); those still count, and the builder
+// rewrites them as hide when the slide is next changed. On a full-bleed
+// banner with nothing left on it the dark shade goes too, and the whole
+// banner becomes the link.
 
 // The props each slide has of its own.
-export const SLIDE_KEYS = ['k', 'eyebrow', 'head', 'sub', 'cta', 'to', 'ar', 'txtOff', 'btnOff'];
+export const SLIDE_KEYS = ['k', 'eyebrow', 'head', 'sub', 'cta', 'to', 'ar', 'txtOff', 'btnOff', 'hide'];
 // The props a new slide copies from the one in view (not its key or its photo's shape).
-export const SLIDE_COPY_KEYS = ['eyebrow', 'head', 'sub', 'cta', 'to', 'txtOff', 'btnOff'];
+export const SLIDE_COPY_KEYS = ['eyebrow', 'head', 'sub', 'cta', 'to', 'txtOff', 'btnOff', 'hide'];
 // The key of the section's own photo, 'st-hero-<id>'.
 export const BASE_K = '0';
 // Slides in all, the section's own included.
@@ -95,16 +100,59 @@ export function slideSecs(p) {
   return Math.min(SLIDE_SECS.max, Math.max(SLIDE_SECS.min, Math.round(n)));
 }
 
-// Full-bleed only: are the words / the buttons shown on this slide?
+// The parts of a banner, in the order they are drawn. 'sub' (the longer
+// line) is not drawn on a full-bleed banner; badge, cta2 (second button) and
+// trust only when the section has that block turned on.
+export const HERO_PARTS = ['badge', 'eyebrow', 'head', 'sub', 'cta', 'cta2', 'trust'];
+export const TEXT_PARTS = ['badge', 'eyebrow', 'head', 'sub', 'trust'];
+export const BTN_PARTS = ['cta', 'cta2'];
+
+// The parts this slide leaves out: its hide list, and on a full-bleed banner
+// the older txtOff / btnOff switches.
+export function hiddenParts(p, v) {
+  const out = new Set();
+  for (const x of p && Array.isArray(p.hide) ? p.hide : []) if (HERO_PARTS.includes(x)) out.add(x);
+  if (v === 'bleed' && p && p.txtOff === true) TEXT_PARTS.forEach((x) => out.add(x));
+  if (v === 'bleed' && p && p.btnOff === true) BTN_PARTS.forEach((x) => out.add(x));
+  return out;
+}
+
+export function partShown(p, v, part) {
+  return !hiddenParts(p, v).has(part);
+}
+
+// The parts this layout draws for this section: the ones a slide can show or hide.
+export function heroParts(p, v) {
+  return HERO_PARTS.filter((x) => {
+    if (x === 'sub') return v !== 'bleed';
+    if (x === 'badge') return !!(p && p.badgeOn);
+    if (x === 'cta2') return !!(p && p.cta2On);
+    if (x === 'trust') return !!(p && p.trustOn);
+    return true;
+  });
+}
+
+// A set of hidden parts as a slide's hide list (HERO_PARTS order), or
+// undefined for none.
+export function hideList(set) {
+  const out = HERO_PARTS.filter((x) => set && set.has(x));
+  return out.length ? out : undefined;
+}
+
+// Is any of the words / either button shown on this slide?
 export function textShown(p, v) {
-  return !(v === 'bleed' && p && p.txtOff === true);
+  const h = hiddenParts(p, v);
+  return heroParts(p, v).some((x) => TEXT_PARTS.includes(x) && !h.has(x));
 }
 export function btnsShown(p, v) {
-  return !(v === 'bleed' && p && p.btnOff === true);
+  const h = hiddenParts(p, v);
+  return heroParts(p, v).some((x) => BTN_PARTS.includes(x) && !h.has(x));
 }
-// Nothing on the photo: no shade, and the banner itself is the link.
+// Full-bleed with nothing on the photo: no shade, and the banner itself is the link.
 export function bareBanner(p, v) {
-  return v === 'bleed' && !textShown(p, v) && !btnsShown(p, v);
+  if (v !== 'bleed') return false;
+  const h = hiddenParts(p, v);
+  return heroParts(p, v).every((x) => h.has(x));
 }
 
 // The next slide index, wrapping both ways.
