@@ -44,6 +44,11 @@ const FONT_HREF = {
   boutique: 'family=Hanken+Grotesk:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Karla:wght@400;500;600;700',
   banglam: 'family=Hanken+Grotesk:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700',
   banglas: 'family=Hanken+Grotesk:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700',
+  friendly: 'family=Hanken+Grotesk:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700',
+  modern: 'family=Hanken+Grotesk:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700',
+  soft: 'family=Hanken+Grotesk:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700',
+  crisp: 'family=Hanken+Grotesk:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700',
+  fresh: 'family=Hanken+Grotesk:wght@400;500;600;700;800&family=Fraunces:wght@500;600;700&family=DM+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700',
 };
 
 // `system` (Phase 8): render a store system page instead of a doc page —
