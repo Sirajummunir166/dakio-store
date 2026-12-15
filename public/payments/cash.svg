@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 44" width="110" height="44">
-  <rect width="40" height="40" rx="10" y="2" fill="#16a34a"/>
-  <rect x="6" y="14" width="28" height="16" rx="3" fill="white" opacity="0.25"/>
-  <rect x="6" y="14" width="28" height="16" rx="3" stroke="white" stroke-width="1.5" fill="none"/>
-  <circle cx="20" cy="22" r="4" fill="white"/>
-  <text x="50" y="28" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="#16a34a">Cash</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
+  <!-- Cash on delivery, the checkout's soft chip (owner's pick, 2026-12-15). The hand and coins are Lucide's "hand-coins" (ISC licence, lucide.dev). No words, so it reads the same on a Bangla site. -->
+  <rect x="0.5" y="0.5" width="39" height="39" rx="11" fill="#f4f4ef" stroke="#e2e3da"/>
+  <g transform="translate(9 9) scale(0.9167)" fill="none" stroke="#1b1e15" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></g>
 </svg>

@@ -200,17 +200,15 @@ export function CartPage({ ctx, sys, edit }) {
 // ── /checkout ────────────────────────────────────────────────────────────────
 // Ported from the old Fashion checkout route (components/templates/fashion/
 // FashionCheckoutRoute.jsx) — district/thana delivery, address auto-detect,
-// coupon codes, SMS OTP confirmation, itemized summary with photos — restyled
-// with theme tokens. Payment-method choice (cod/bkash/nagad) is kept from the
-// Studio version; the old route only ever offered COD.
+// coupon codes, SMS OTP confirmation, itemized summary with photos.
+// Payment-method choice (cod/bkash/nagad) is kept from the Studio version; the
+// old route only ever offered COD. Drawn Stripe-style and the same on every
+// store (2026-12-15): its own font and colours, not the theme's (see CO).
 export function CheckoutPage({ ctx, sys, edit }) {
-  const { P, F, C, mob } = ctx;
-  const c = co('base', P);
+  const { mob } = ctx;
   const tx = siteText(ctx.theme?.lang);
   const cs = sys10t(sys, 'checkout', tx);
   const bag = useBag(ctx);
-  const headFont = 'font-family:' + F.h + '; font-weight:' + F.hw + '; letter-spacing:' + F.ls + ';';
-  const B = btnColors('base', P);
   // Payment methods group into two cards (Cash on Delivery / Pay online) —
   // "Pay online" bundles whichever of bKash/Nagad the merchant has enabled,
   // matching the theme-editor's Veluna preview. No card/gateway logos: there's
@@ -265,16 +263,6 @@ export function CheckoutPage({ ctx, sys, edit }) {
     contactKey: [form.name, form.phone, form.email, form.address, district, thana].join('|'),
     onShipping: (tracking) => ctx.captureLead && ctx.captureLead({ name: form.name, phone: form.phone, email: form.email, address: form.address, city: thana, district, bag, tracking }),
   });
-
-  const lbl = 'font-family:' + F.b + '; font-size:10.5px; font-weight:800; letter-spacing:1.4px; color:' + c.sub + '; margin-top:18px;';
-  const inp = 'width:100%; padding:14px 16px; border-radius:' + Math.min(C.rs, 14) + 'px; border:1.5px solid ' + c.line + '; background:' + c.card + '; color:' + c.fg + '; font-family:' + F.b + '; font-size:13.5px; outline:none; box-sizing:border-box;';
-  const selectStyle = {
-    width: '100%', padding: '14px 16px', borderRadius: Math.min(C.rs, 14), border: '1.5px solid ' + c.line,
-    background: c.card, color: c.fg, fontFamily: F.b, fontSize: 13.5, outline: 'none', boxSizing: 'border-box',
-    appearance: 'none', WebkitAppearance: 'none', cursor: 'pointer', paddingRight: 36,
-    backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")",
-    backgroundRepeat: 'no-repeat', backgroundPosition: 'right 14px center',
-  };
 
   const applyCoupon = async (code) => {
     if (!code.trim() || !ctx.validateCoupon) return;
@@ -341,91 +329,132 @@ export function CheckoutPage({ ctx, sys, edit }) {
     setOtpVerifying(false);
   };
 
+  // ── The look: Stripe-style, the same on every store (owner, 2026-12-15) ──
+  // Every store's checkout looks the same, whatever its palette or font
+  // pairing: its own font (Inter, Bangla in Hind Siliguri) and colours (CO).
+  // Only what it does is the store's: its words, payment methods, delivery
+  // rates, coupons. The summary sits on a soft grey panel at the left, the
+  // form on white at the right, a light border between (no shadow).
+  const CO = { font: "'Inter','Hind Siliguri',system-ui,-apple-system,sans-serif", ink: '#1a1f36', sub: '#6b7280', faint: '#9aa1ab', line: '#e0e3e8', soft: '#f7f8fa', tint: '#fbfcfd', bg: '#ffffff', btn: '#1a1f36', ok: '#15803d', err: '#b42318' };
+  // 'FULL NAME' → 'Full name' (the words are shared with older layouts that
+  // draw them in capitals); Bangla has no case and is left as it is.
+  const say = (k, vars) => { const s = tx(k, vars); return /^[^a-z]*[A-Z][^a-z]*$/.test(s) ? s.charAt(0) + s.slice(1).toLowerCase() : s; };
+  const shadow = '0 1px 1px rgba(0,0,0,0.03), 0 3px 6px rgba(18,42,66,0.02)';
+  const box = { width: '100%', height: 44, padding: '0 12px', borderRadius: 7, border: '1px solid ' + CO.line, backgroundColor: CO.bg, color: CO.ink, fontFamily: CO.font, fontSize: 14, outline: 'none', boxSizing: 'border-box', boxShadow: shadow };
+  const caret = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa1ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
+  const pick = { ...box, border: 0, borderRadius: 0, boxShadow: 'none', appearance: 'none', WebkitAppearance: 'none', cursor: 'pointer', paddingRight: 34, backgroundImage: caret, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center' };
+  const label = { fontFamily: CO.font, fontSize: 13, fontWeight: 500, color: '#30313d', margin: '0 0 6px' };
+  const optional = <span style={{ color: CO.sub, fontWeight: 400 }}> {tx('checkout.optional')}</span>;
+  const h3 = { fontFamily: CO.font, fontSize: 16, fontWeight: 600, color: CO.ink, margin: '0 0 14px', letterSpacing: '-0.1px' };
+  const money = { fontVariantNumeric: 'tabular-nums' };
+  const Ico = ({ d, size = 16, sw = 2, style }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...style }} aria-hidden="true">{d}</svg>
+  );
+  const IC = {
+    back: <><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></>,
+    lock: <><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>,
+    check: <path d="M20 6 9 17l-5-5" />,
+    x: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
+    minus: <path d="M5 12h14" />,
+    plus: <><path d="M5 12h14" /><path d="M12 5v14" /></>,
+    up: <path d="m18 15-6-6-6 6" />,
+    down: <path d="m6 9 6 6 6-6" />,
+    tag: <><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></>,
+    phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />,
+    shield: <><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></>,
+    swap: <><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></>,
+  };
+  const spinner = <div style={{ width: 14, height: 14, borderRadius: 99, border: '2px solid rgba(255,255,255,0.35)', borderTopColor: '#fff', animation: 'dkco-spin .7s linear infinite' }} />;
+  const button = { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9, height: 48, padding: '0 20px', borderRadius: 8, background: CO.btn, color: '#fff', fontFamily: CO.font, fontWeight: 600, fontSize: 15, cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.08)' };
+  const head = (
+    <>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" precedence="default" />
+      <style>{'@keyframes dkco-spin{to{transform:rotate(360deg)}}@keyframes dkco-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}.dkco input::placeholder,.dkco textarea::placeholder{color:#9aa1ab}.dkco input:focus,.dkco textarea:focus{border-color:#1a1f36!important;box-shadow:0 0 0 3px rgba(26,31,54,.12)!important}.dkco select:focus{outline:2px solid rgba(26,31,54,.25);outline-offset:-2px}'}</style>
+    </>
+  );
+  const page = { fontFamily: CO.font, color: CO.ink, background: CO.bg, WebkitFontSmoothing: 'antialiased' };
+  const nItems = bag.reduce((n, l) => n + l.qty, 0);
+
   const summaryBlock = (
     <>
-      <div style={sx('font-family:' + F.b + '; font-size:10.5px; font-weight:800; letter-spacing:1.4px; color:' + c.sub + ';')}>{tx('checkout.summary')}</div>
-      <div style={{ marginTop: 12 }}>
-        {bag.map((l, i) => {
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {bag.map((l) => {
           const lineSizes = String(l.p.sizes || '').split(',').map((s) => s.trim()).filter(Boolean);
           const sizeOptions = l.size && !lineSizes.includes(l.size) ? [l.size, ...lineSizes] : lineSizes;
+          const step = { width: 24, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', color: CO.sub, cursor: 'pointer' };
           return (
-            <div key={l.pid + ':' + (l.size || '') + ':' + (l.addOnOf || '')} style={sx('display:flex; gap:12px; align-items:center; padding:10px 0;' + (i ? ' border-top:1px solid ' + c.line + ';' : ''))}>
-              <div style={sx('width:52px; height:66px; flex-shrink:0; border-radius:' + Math.min(C.rs, 10) + 'px; overflow:hidden; position:relative; background:' + c.bg + ';')}>
+            <div key={l.pid + ':' + (l.size || '') + ':' + (l.addOnOf || '')} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+              <div style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 8, overflow: 'hidden', position: 'relative', background: CO.bg, border: '1px solid ' + CO.line }}>
                 <ImageSlot slotId={'st-prod-' + l.p.id} assets={{ ...(ctx.assets || {}), ['st-prod-' + l.p.id]: (ctx.assets || {})['st-prod-' + l.p.id] || l.p.img }} fit="cover" placeholder="" preview />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={sx('font-family:' + F.b + '; font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;')}>{l.p.n}</div>
+                <div style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.p.n}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <div onClick={(e) => { e.stopPropagation(); setBagLineQty(ctx, l, l.qty - 1); }} style={sx('width:20px; height:20px; border-radius:6px; border:1.5px solid ' + c.line + '; display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:800; font-size:11px;')}>−</div>
-                    <span style={sx('font-family:' + F.b + '; font-size:11.5px; font-weight:700; min-width:12px; text-align:center;')}>{l.qty}</span>
-                    <div onClick={(e) => { e.stopPropagation(); setBagLineQty(ctx, l, l.qty + 1); }} style={sx('width:20px; height:20px; border-radius:6px; border:1.5px solid ' + c.line + '; display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:800; font-size:11px;')}>+</div>
-                  </div>
                   {sizeOptions.length > 0 && (
                     <select
-                      value={l.size || ''} onClick={(e) => e.stopPropagation()}
+                      value={l.size || ''} onClick={(e) => e.stopPropagation()} aria-label={tx('checkout.summary')}
                       onChange={(e) => { if (ctx.storeSlug) updateSize(ctx.storeSlug, l.pid, l.size, e.target.value, l.addOnOf); }}
-                      style={sx('font-family:' + F.b + '; font-size:11px; font-weight:700; color:' + c.fg + '; background:' + c.bg + '; border:1px solid ' + c.line + '; border-radius:' + Math.min(C.rs, 8) + 'px; padding:2px 5px; outline:none; cursor:pointer;')}
+                      style={{ fontFamily: CO.font, fontSize: 12, color: CO.ink, background: CO.bg + ' ' + caret + ' no-repeat right 4px center', border: '1px solid ' + CO.line, borderRadius: 6, padding: '3px 22px 3px 8px', outline: 'none', cursor: 'pointer', appearance: 'none', WebkitAppearance: 'none' }}
                     >
                       {sizeOptions.map((z) => <option key={z} value={z}>{tx('cart.size', { size: z })}</option>)}
                     </select>
                   )}
+                  <div style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid ' + CO.line, borderRadius: 6, background: CO.bg, height: 24 }}>
+                    <span role="button" onClick={(e) => { e.stopPropagation(); setBagLineQty(ctx, l, l.qty - 1); }} style={step}><Ico d={IC.minus} size={12} /></span>
+                    <b style={{ minWidth: 18, textAlign: 'center', fontSize: 12, fontWeight: 600 }}>{l.qty}</b>
+                    <span role="button" onClick={(e) => { e.stopPropagation(); setBagLineQty(ctx, l, l.qty + 1); }} style={step}><Ico d={IC.plus} size={12} /></span>
+                  </div>
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, flexShrink: 0 }}>
-                <div onClick={(e) => { e.stopPropagation(); setBagLineQty(ctx, l, 0); }} style={sx('cursor:pointer; color:' + c.sub + ';')} title={tx('cart.remove')}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                </div>
-                <div style={sx('font-family:' + F.b + '; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums;')}>{fmtPr(l.p.pr * l.qty)}</div>
+                <div style={{ fontSize: 14, fontWeight: 600, ...money }}>{fmtPr(l.p.pr * l.qty)}</div>
+                <span role="button" onClick={(e) => { e.stopPropagation(); setBagLineQty(ctx, l, 0); }} title={tx('cart.remove')} aria-label={tx('cart.remove')} style={{ color: CO.faint, cursor: 'pointer', display: 'flex' }}><Ico d={IC.x} size={14} /></span>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid ' + c.line }}>
-        {appliedCoupon ? (
-          <div style={sx('display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:' + Math.min(C.rs, 10) + 'px; background:rgba(62,122,69,0.1);')}>
-            <span style={sx('font-family:' + F.b + '; font-size:12.5px; font-weight:700; color:#3E7A45;')}>{tx('checkout.applied', { code: appliedCoupon.code })}</span>
-            <span onClick={removeCoupon} style={sx('font-family:' + F.b + '; font-size:11.5px; font-weight:700; color:' + c.sub + '; text-decoration:underline; text-underline-offset:3px; cursor:pointer;')}>{tx('cart.remove')}</span>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input
-              value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-              onKeyDown={(e) => e.key === 'Enter' && applyCoupon(couponCode)}
-              onClick={(e) => e.stopPropagation()} placeholder={tx('checkout.codePlaceholder')}
-              style={sx('flex:1; padding:11px 13px; border-radius:' + Math.min(C.rs, 10) + 'px; border:1.5px solid ' + c.line + '; background:' + c.bg + '; color:' + c.fg + '; font-family:' + F.b + '; font-size:12.5px; outline:none; box-sizing:border-box;')}
-              readOnly={!ctx.preview}
-            />
-            <div
-              onClick={(e) => { e.stopPropagation(); applyCoupon(couponCode); }}
-              style={sx('flex-shrink:0; display:flex; align-items:center; padding:0 16px; border-radius:' + Math.min(C.rs, 10) + 'px; background:' + (couponCode.trim() ? c.fg : c.line) + '; color:' + c.bg + '; font-family:' + F.b + '; font-weight:700; font-size:12px; cursor:pointer;')}
-            >
-              {couponLoading ? '…' : tx('checkout.apply')}
-            </div>
-          </div>
-        )}
-        {couponErr && <div style={sx('font-family:' + F.b + '; font-size:11.5px; color:#B03A2E; margin-top:6px;')}>{couponErr}</div>}
+      <div style={{ height: 1, background: CO.line, margin: '22px 0' }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+        <span>{tx('cart.subtotal')} <span style={{ color: CO.sub, fontSize: 12.5 }}>· {tx(nItems === 1 ? 'cart.count1' : 'cart.countN', { n: nItems })}</span></span>
+        <span style={money}>{fmtPr(sub)}</span>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginTop: 12 }}>
+        <span>{tx('cart.delivery')}{district ? <span style={{ color: CO.sub, fontSize: 12.5 }}> · {insideDhaka ? tx('checkout.insideDhaka') : tx('checkout.outsideDhaka')}</span> : null}</span>
+        <span style={{ ...money, ...(district ? {} : { color: CO.sub, fontSize: 12.5 }) }}>{district ? (dlv === 0 ? tx('delivery.free') : fmtPr(dlv)) : tx('checkout.selectDistrict')}</span>
       </div>
 
-      <div style={sx('margin-top:14px; padding-top:14px; border-top:1px solid ' + c.line + ';')}>
-        <div style={sx('display:flex; justify-content:space-between; font-family:' + F.b + '; font-size:12.5px; color:' + c.sub + '; margin-bottom:8px;')}>
-          <span>{tx('cart.subtotal')} · {tx(bag.reduce((n, l) => n + l.qty, 0) === 1 ? 'cart.count1' : 'cart.countN', { n: bag.reduce((n, l) => n + l.qty, 0) })}</span>
-          <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtPr(sub)}</span>
+      {appliedCoupon ? (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#eef2f7', borderRadius: 6, padding: '4px 6px 4px 8px', fontSize: 12.5, fontWeight: 600 }}>
+            <Ico d={IC.tag} size={13} />{tx('checkout.applied', { code: appliedCoupon.code })}
+            <span role="button" onClick={(e) => { e.stopPropagation(); removeCoupon(); }} title={tx('cart.remove')} aria-label={tx('cart.remove')} style={{ display: 'flex', color: CO.sub, cursor: 'pointer', marginLeft: 2 }}><Ico d={IC.x} size={13} /></span>
+          </span>
+          <span style={{ ...money, color: CO.ok }}>−{fmtPr(couponDiscount)}</span>
         </div>
-        <div style={sx('display:flex; justify-content:space-between; font-family:' + F.b + '; font-size:12.5px; color:' + c.sub + '; margin-bottom:8px;')}>
-          <span>{tx('cart.delivery')}{district ? ' (' + district + ')' : ''}</span>
-          <span style={{ fontVariantNumeric: 'tabular-nums' }}>{district ? fmtPr(dlv) : tx('checkout.selectDistrict')}</span>
-        </div>
-        {couponDiscount > 0 && (
-          <div style={sx('display:flex; justify-content:space-between; font-family:' + F.b + '; font-size:12.5px; color:#3E7A45; margin-bottom:8px;')}>
-            <span>{tx('checkout.discount')}</span><span>−{fmtPr(couponDiscount)}</span>
+      ) : (
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          <input
+            value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+            onKeyDown={(e) => e.key === 'Enter' && applyCoupon(couponCode)}
+            onClick={(e) => e.stopPropagation()} placeholder={tx('checkout.codePlaceholder')} aria-label={tx('checkout.codePlaceholder')}
+            style={{ ...box, flex: 1, minWidth: 0 }} readOnly={!ctx.preview}
+          />
+          <div
+            role="button"
+            onClick={(e) => { e.stopPropagation(); applyCoupon(couponCode); }}
+            style={{ ...box, width: 'auto', flexShrink: 0, padding: '0 18px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, cursor: 'pointer', color: couponCode.trim() ? CO.ink : CO.faint }}
+          >
+            {couponLoading ? '…' : tx('checkout.apply')}
           </div>
-        )}
-        <div style={sx('display:flex; justify-content:space-between; font-family:' + F.b + '; font-size:15.5px; font-weight:800; padding-top:12px; border-top:1px solid ' + c.line + ';')}>
-          <span>{tx('checkout.total')}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtPr(total)}</span>
         </div>
+      )}
+      {couponErr && <div style={{ fontSize: 12.5, color: CO.err, marginTop: 6 }}>{couponErr}</div>}
+
+      <div style={{ height: 1, background: CO.line, margin: '22px 0' }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 600 }}>
+        <span>{tx('checkout.total')}</span><span style={money}>{fmtPr(total)}</span>
       </div>
     </>
   );
@@ -434,27 +463,37 @@ export function CheckoutPage({ ctx, sys, edit }) {
   if (otpStep) {
     const minutesLeft = otpExpiresAt ? Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 60000)) : 5;
     return (
-      <div style={sx('padding:' + (mob ? 60 : 90) + 'px 24px; text-align:center; color:' + c.fg + ';')}>
-        <div style={{ maxWidth: 360, margin: '0 auto' }}>
-          <div style={sx('width:56px; height:56px; border-radius:99px; background:' + c.card + '; border:1px solid ' + c.line + '; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;')}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={P.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+      <div className="dkco" style={{ ...page, padding: (mob ? 40 : 80) + 'px 20px' }}>
+        {head}
+        <div style={{ maxWidth: 400, margin: '0 auto' }}>
+          <div role="button" onClick={() => { setOtpStep(false); setOtpInput(''); setOtpErr(null); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 500, color: CO.sub, cursor: 'pointer' }}>
+            <Ico d={IC.back} size={16} />{tx('checkout.back')}
           </div>
-          <div style={sx(headFont + 'font-size:' + (mob ? 24 : 28) + 'px; margin-bottom:8px;')}>{tx('checkout.verifyHead')}</div>
-          <div style={sx('font-family:' + F.b + '; font-size:13.5px; color:' + c.sub + '; margin-bottom:24px; line-height:1.6;')}>{tx('checkout.sentCodeA')}<b style={{ color: c.fg }}>{otpMaskedPhone}</b>{tx('checkout.sentCodeB')}</div>
-          <input
-            type="tel" inputMode="numeric" maxLength={6} placeholder={tx('checkout.otpPlaceholder')} value={otpInput}
-            onClick={(e) => e.stopPropagation()}
-            onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            style={sx(inp + 'font-size:22px; letter-spacing:8px; text-align:center; margin-bottom:8px;' + (otpErr ? ' border-color:#B03A2E;' : ''))}
-            readOnly={!ctx.preview}
-          />
-          {otpErr && <div style={sx('font-family:' + F.b + '; font-size:12.5px; color:#B03A2E; margin-bottom:12px;')}>{otpErr}</div>}
-          <div style={sx('font-family:' + F.b + '; font-size:12px; color:' + c.sub + '; margin-bottom:20px;')}>{tx(minutesLeft !== 1 ? 'checkout.expiresN' : 'checkout.expires1', { n: minutesLeft })}</div>
-          <div onClick={verifyOtp} style={sx('display:flex; align-items:center; justify-content:center; gap:9px; padding:15px 20px; border-radius:' + C.btn + '; background:' + B.bg + '; color:' + B.fg + '; font-family:' + F.b + '; font-weight:800; font-size:14px; cursor:pointer; margin-bottom:12px;' + ((otpVerifying || otpInput.length !== 6) ? ' opacity:0.5; pointer-events:none;' : ''))}>
-            {otpVerifying && <div style={{ width: 14, height: 14, borderRadius: 99, border: '2px solid rgba(255,255,255,0.35)', borderTopColor: 'currentColor', animation: 'spin .7s linear infinite' }} />}
+          <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.2px', marginTop: 26 }}>{tx('checkout.verifyHead')}</div>
+          <div style={{ fontSize: 14, color: CO.sub, lineHeight: 1.55, marginTop: 8 }}>{tx('checkout.sentCodeA')}<b style={{ color: CO.ink }}>{otpMaskedPhone}</b>{tx('checkout.sentCodeB')}</div>
+          {/* Six boxes drawn over one real input, so paste and SMS autofill still work. */}
+          <label style={{ position: 'relative', display: 'flex', gap: 8, marginTop: 20, cursor: 'text' }}>
+            {[0, 1, 2, 3, 4, 5].map((i) => {
+              const at = i === Math.min(otpInput.length, 5) && ctx.preview;
+              return (
+                <div key={i} style={{ ...box, width: 'auto', flex: 1, maxWidth: 52, height: 56, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 600, ...(otpErr ? { borderColor: CO.err } : at ? { borderColor: CO.ink, boxShadow: '0 0 0 3px rgba(26,31,54,0.12)' } : {}) }}>{otpInput[i] || ''}</div>
+              );
+            })}
+            <input
+              type="tel" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpInput} aria-label={tx('checkout.otpPlaceholder')}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onKeyDown={(e) => e.key === 'Enter' && verifyOtp(e)}
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, border: 0, padding: 0 }}
+              readOnly={!ctx.preview}
+            />
+          </label>
+          {otpErr && <div style={{ fontSize: 12.5, color: CO.err, marginTop: 10 }}>{otpErr}</div>}
+          <div style={{ fontSize: 12.5, color: CO.sub, marginTop: 10 }}>{tx(minutesLeft !== 1 ? 'checkout.expiresN' : 'checkout.expires1', { n: minutesLeft })}</div>
+          <div role="button" onClick={verifyOtp} style={{ ...button, marginTop: 22, ...((otpVerifying || otpInput.length !== 6) ? { opacity: 0.5, pointerEvents: 'none' } : {}) }}>
+            {otpVerifying && spinner}
             {otpVerifying ? tx('checkout.verifying') : tx('checkout.confirm')}
           </div>
-          <div onClick={() => { setOtpStep(false); setOtpInput(''); setOtpErr(null); }} style={sx('font-family:' + F.b + '; font-size:12.5px; color:' + c.sub + '; cursor:pointer;')}>{tx('checkout.back')}</div>
         </div>
       </div>
     );
@@ -462,16 +501,17 @@ export function CheckoutPage({ ctx, sys, edit }) {
 
   if (done) {
     return (
-      <div style={sx('padding:' + (mob ? 60 : 90) + 'px 24px; text-align:center; color:' + c.fg + ';')}>
-        <div style={sx('margin:0 auto; width:64px; height:64px; border-radius:99px; background:' + P.accent + '; color:' + P.accentInk + '; display:flex; align-items:center; justify-content:center; animation:checkPop .4s ease both;')}>
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+      <div className="dkco" style={{ ...page, padding: (mob ? 56 : 90) + 'px 20px', textAlign: 'center' }}>
+        {head}
+        <div style={{ margin: '0 auto', width: 60, height: 60, borderRadius: 99, background: '#ecfdf3', color: CO.ok, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'dkco-pop .4s ease both' }}>
+          <Ico d={IC.check} size={28} sw={2.6} />
         </div>
-        <div style={sx(headFont + 'font-size:' + (mob ? 28 : 36) + 'px; margin-top:18px;')}>{tx('checkout.placed')}</div>
-        <div style={sx('font-family:' + F.b + '; font-size:16px; font-weight:800; margin-top:10px; font-variant-numeric:tabular-nums;')}>{done.num}</div>
-        <div style={sx('font-family:' + F.b + '; font-size:13px; color:' + c.sub + '; margin-top:8px; line-height:1.6; max-width:420px; margin-left:auto; margin-right:auto;')}>{done.msg}</div>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 24, flexWrap: 'wrap' }}>
-          <div onClick={ctx.onAccount ? () => ctx.onAccount() : undefined} style={sx('padding:12px 22px; border-radius:' + C.btn + '; background:' + B.bg + '; color:' + B.fg + '; font-family:' + F.b + '; font-weight:800; font-size:13px; cursor:pointer;')}>{tx('checkout.track')}</div>
-          <div onClick={ctx.onShop ? () => ctx.onShop() : undefined} style={sx('padding:12px 22px; border-radius:' + C.btn + '; border:1.5px solid ' + c.line + '; font-family:' + F.b + '; font-weight:700; font-size:13px; cursor:pointer;')}>{tx('checkout.keepShopping')}</div>
+        <div style={{ fontSize: mob ? 24 : 28, fontWeight: 600, letterSpacing: '-0.3px', marginTop: 18 }}>{tx('checkout.placed')}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: CO.sub, marginTop: 8, ...money }}>{done.num}</div>
+        {done.msg && <div style={{ fontSize: 14, color: CO.sub, marginTop: 10, lineHeight: 1.6, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>{done.msg}</div>}
+        <div style={{ maxWidth: 340, margin: '26px auto 0' }}>
+          <div role="button" onClick={ctx.onAccount ? () => ctx.onAccount() : undefined} style={button}>{tx('checkout.track')}</div>
+          <div role="button" onClick={ctx.onShop ? () => ctx.onShop() : undefined} style={{ marginTop: 14, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{tx('checkout.keepShopping')}</div>
         </div>
       </div>
     );
@@ -479,166 +519,162 @@ export function CheckoutPage({ ctx, sys, edit }) {
 
   if (bag.length === 0) {
     return (
-      <div style={sx('padding:' + (mob ? 60 : 90) + 'px 24px; text-align:center; color:' + c.fg + ';')}>
-        <div style={sx('font-family:' + F.b + '; font-size:14px; color:' + c.sub + '; margin-bottom:18px;')}>{tx('checkout.emptyBag')}</div>
-        <div onClick={ctx.preview && ctx.onShop ? () => ctx.onShop() : undefined} style={sx('display:inline-flex; padding:12px 24px; border-radius:' + C.btn + '; background:' + B.bg + '; color:' + B.fg + '; font-family:' + F.b + '; font-weight:700; font-size:13.5px; cursor:pointer;')}>{tx('cart.browse')}</div>
+      <div className="dkco" style={{ ...page, padding: (mob ? 56 : 90) + 'px 20px', textAlign: 'center' }}>
+        {head}
+        <div style={{ fontSize: 15, color: CO.sub, marginBottom: 20 }}>{tx('checkout.emptyBag')}</div>
+        <div role="button" onClick={ctx.preview && ctx.onShop ? () => ctx.onShop() : undefined} style={{ ...button, display: 'inline-flex' }}>{tx('cart.browse')}</div>
+      </div>
+    );
+  }
+
+  const backToBag = (
+    <div role="button" onClick={ctx.preview && ctx.onCart ? () => ctx.onCart() : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 500, color: CO.sub, cursor: 'pointer' }}>
+      <Ico d={IC.back} size={16} />{tx('checkout.backToBag')}
+    </div>
+  );
+  const radio = (on) => <span style={{ width: 16, height: 16, borderRadius: 99, flexShrink: 0, boxSizing: 'border-box', border: on ? '5px solid ' + CO.ink : '1.5px solid #c4c9d2', background: CO.bg }} />;
+  const payRow = (on) => ({ display: 'flex', alignItems: 'center', gap: 12, padding: '14px', cursor: 'pointer', background: on ? CO.tint : CO.bg });
+
+  const form_ = (
+    <>
+      <div style={h3}>{tx('checkout.contact')}</div>
+      <div style={label}>{say('checkout.fullName')}</div>
+      <input onClick={(ev) => ev.stopPropagation()} value={form.name} onChange={(ev) => setForm((f) => ({ ...f, name: ev.target.value }))} placeholder={tx('checkout.namePlaceholder')} autoComplete="name" style={box} readOnly={!ctx.preview} />
+      <div style={{ ...label, marginTop: 14 }}>{say('checkout.phone')}</div>
+      <input onClick={(ev) => ev.stopPropagation()} type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(ev) => setForm((f) => ({ ...f, phone: ev.target.value }))} placeholder="01XXXXXXXXX" style={box} readOnly={!ctx.preview} />
+      <div style={{ ...label, marginTop: 14 }}>{say('checkout.email')}{optional}</div>
+      <input onClick={(ev) => ev.stopPropagation()} type="email" autoComplete="email" value={form.email} onChange={(ev) => setForm((f) => ({ ...f, email: ev.target.value }))} placeholder="you@email.com" style={box} readOnly={!ctx.preview} />
+
+      <div style={{ ...label, marginTop: 26 }}>{say('checkout.address')}</div>
+      {/* Address, district and thana in one box, as one address. */}
+      <div style={{ border: '1px solid ' + CO.line, borderRadius: 7, overflow: 'hidden', boxShadow: shadow, background: CO.bg }}>
+        <textarea
+          onClick={(ev) => ev.stopPropagation()} value={form.address} rows={2} autoComplete="street-address"
+          onChange={(ev) => setForm((f) => ({ ...f, address: ev.target.value }))}
+          onBlur={(ev) => handleAddressBlur(ev.target.value)}
+          placeholder={tx('checkout.addressPlaceholder')} style={{ ...box, height: 'auto', minHeight: 64, padding: '11px 12px', border: 0, borderRadius: 0, boxShadow: 'none', resize: 'none', lineHeight: 1.5, display: 'block' }} readOnly={!ctx.preview}
+        />
+        <div style={{ display: 'flex', borderTop: '1px solid ' + CO.line }}>
+          <select
+            value={district} disabled={!ctx.preview} aria-label={say('checkout.district')}
+            onChange={(ev) => { ev.stopPropagation(); setDistrict(ev.target.value); setThana(''); setAutoDetected(false); }}
+            onClick={(ev) => ev.stopPropagation()} style={{ ...pick, flex: 1, minWidth: 0, color: district ? CO.ink : CO.faint }}
+          >
+            <option value="">{tx('checkout.selectDistrict')}</option>
+            {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select
+            value={thana} disabled={!district || !ctx.preview} aria-label={say('checkout.thana')}
+            onChange={(ev) => { ev.stopPropagation(); setThana(ev.target.value); }}
+            onClick={(ev) => ev.stopPropagation()} style={{ ...pick, flex: 1, minWidth: 0, borderLeft: '1px solid ' + CO.line, color: thana ? CO.ink : CO.faint, ...(district ? {} : { backgroundColor: CO.soft, cursor: 'default' }) }}
+          >
+            <option value="">{tx('checkout.selectThana')}</option>
+            {getThanas(district).map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+      </div>
+      {autoDetected && district && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: CO.ok, fontSize: 12.5, fontWeight: 500, marginTop: 8 }}>
+          <Ico d={IC.check} size={13} sw={2.6} />{tx('checkout.autoDetected')}
+        </div>
+      )}
+      {district && (
+        <div style={{ marginTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid ' + CO.line, borderRadius: 7, padding: '12px 14px', background: CO.tint, fontSize: 13.5 }}>
+          <span>{insideDhaka ? tx('checkout.insideDhaka') : tx('checkout.outsideDhaka')}</span>
+          <b style={{ fontWeight: 600, ...money }}>{freeByAmount ? tx('delivery.free') : fmtPr(dlv)}</b>
+        </div>
+      )}
+      <div style={{ ...label, marginTop: 14 }}>{say('checkout.orderNote')}{optional}</div>
+      <input onClick={(ev) => ev.stopPropagation()} value={form.note} onChange={(ev) => setForm((f) => ({ ...f, note: ev.target.value }))} placeholder={tx('checkout.notePlaceholder')} style={box} readOnly={!ctx.preview} />
+
+      <div style={{ ...h3, marginTop: 30 }}>{tx('checkout.payment')}</div>
+      <div style={{ border: '1px solid ' + CO.line, borderRadius: 8, overflow: 'hidden', boxShadow: '0 1px 1px rgba(0,0,0,0.03)' }}>
+        {hasCod && (
+          <div role="radio" aria-checked={payGroup === 'cod'} onClick={ctx.preview ? (ev) => { ev.stopPropagation(); setPay('cod'); } : undefined} style={payRow(payGroup === 'cod')}>
+            {radio(payGroup === 'cod')}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{payLbl(tx, 'cod').n}</div>
+              <div style={{ fontSize: 12.5, color: CO.sub, marginTop: 2 }}>{payLbl(tx, 'cod').d}</div>
+            </div>
+            <img src="/payments/cash.svg" alt={tx('checkout.cashAlt')} style={{ height: 26, width: 'auto', flexShrink: 0 }} />
+          </div>
+        )}
+        {hasOnline && (
+          <div style={{ ...(hasCod ? { borderTop: '1px solid ' + CO.line } : {}), background: payGroup === 'online' ? CO.tint : CO.bg }}>
+            <div role="radio" aria-checked={payGroup === 'online'} onClick={ctx.preview ? (ev) => { ev.stopPropagation(); selectOnline(); } : undefined} style={{ ...payRow(false), background: 'transparent' }}>
+              {radio(payGroup === 'online')}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{tx('checkout.payOnline')}</div>
+                <div style={{ fontSize: 12.5, color: CO.sub, marginTop: 2 }}>{tx('checkout.payOnlineSub')}</div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', maxWidth: 150, justifyContent: 'flex-end' }}>
+                {onlineMethods.includes('bkash') && <img src="/payments/bkash.png" alt="bKash" style={{ height: 18, width: 'auto' }} />}
+                {onlineMethods.includes('nagad') && <img src="/payments/nagad.svg" alt="Nagad" style={{ height: 18, width: 'auto' }} />}
+              </div>
+            </div>
+            {payGroup === 'online' && onlineMethods.length > 1 && (
+              <div onClick={(ev) => ev.stopPropagation()} style={{ display: 'flex', gap: 8, padding: '0 14px 14px 42px', flexWrap: 'wrap' }}>
+                {onlineMethods.map((k) => (
+                  <div key={k} role="radio" aria-checked={payK === k} onClick={ctx.preview ? () => setPay(k) : undefined} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '7px 12px', borderRadius: 7, border: '1px solid ' + (payK === k ? CO.ink : CO.line), boxShadow: payK === k ? '0 0 0 1px ' + CO.ink : 'none', background: CO.bg, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+                    <img src={'/payments/' + (k === 'bkash' ? 'bkash.png' : 'nagad.svg')} alt="" style={{ height: 14, width: 'auto' }} />
+                    {payLbl(tx, k).n}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {err && <div role="alert" style={{ marginTop: 14, padding: '10px 12px', borderRadius: 7, background: '#fef2f2', color: CO.err, fontSize: 13, lineHeight: 1.5 }}>{err}</div>}
+      <div role="button" onClick={submit} style={{ ...button, marginTop: 22, ...(busy ? { opacity: 0.6, pointerEvents: 'none' } : {}) }}>
+        {busy ? spinner : <Ico d={IC.lock} size={15} sw={2.2} />}
+        {busy ? tx('checkout.placing') : tx('checkout.place', { total: fmtPr(total) })}
+      </div>
+      <div style={{ marginTop: 14, display: 'flex', gap: 8, justifyContent: 'center', color: CO.sub, fontSize: 12.5, lineHeight: 1.5, textAlign: 'center' }}>
+        <Ico d={IC.phone} size={13} style={{ marginTop: 3 }} />
+        <Editable secId="__sys:checkout" k="note" value={cs.note} style={''} preview={ctx.preview} tag="span" />
+      </div>
+      {cs.trust !== false && (
+        <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '8px 18px', color: CO.sub, fontSize: 12 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Ico d={IC.shield} size={13} />{tx('checkout.trust.ssl')}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Ico d={IC.swap} size={13} />{tx('checkout.trust.exchange')}</span>
+        </div>
+      )}
+      <div style={{ marginTop: 28, textAlign: 'center', color: CO.faint, fontSize: 12 }}>Powered by <b style={{ color: CO.sub, fontWeight: 600 }}>Dakio</b></div>
+    </>
+  );
+
+  if (mob) {
+    return (
+      <div className="dkco" style={page}>
+        {head}
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid ' + CO.line }}>{backToBag}</div>
+        <div style={{ background: CO.soft, borderBottom: '1px solid ' + CO.line }}>
+          <div role="button" aria-expanded={summaryOpen} onClick={(e) => { e.stopPropagation(); setSummaryOpen((v) => !v); }} style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', fontSize: 14 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>{tx('checkout.summaryCount', { n: nItems })}<Ico d={summaryOpen ? IC.up : IC.down} size={14} /></span>
+            <b style={{ fontWeight: 600, ...money }}>{fmtPr(total)}</b>
+          </div>
+          {summaryOpen && <div style={{ padding: '4px 20px 22px' }}>{summaryBlock}</div>}
+        </div>
+        <div style={{ padding: '24px 20px 48px' }}>{form_}</div>
       </div>
     );
   }
 
   return (
-    <div style={sx('color:' + c.fg + ';')}>
-      {mob && (
-        <div style={sx('border-bottom:1px solid ' + c.line + ';')}>
-          <div onClick={(e) => { e.stopPropagation(); setSummaryOpen((v) => !v); }} style={sx('padding:14px 20px; background:' + c.card + '; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-family:' + F.b + '; font-size:13px; font-weight:700;')}>
-            <span>{tx('checkout.summaryCount', { n: bag.reduce((n, l) => n + l.qty, 0) })} {summaryOpen ? '▲' : '▼'}</span>
-            <span>{fmtPr(total)}</span>
-          </div>
-          {summaryOpen && <div style={sx('padding:16px 20px; background:' + c.card + ';')}>{summaryBlock}</div>}
+    <div className="dkco" style={{ ...page, display: 'flex', alignItems: 'stretch' }}>
+      {head}
+      <div style={{ flex: 1, background: CO.soft, display: 'flex', justifyContent: 'flex-end', padding: '44px 56px 56px' }}>
+        <div style={{ width: '100%', maxWidth: 400 }}>
+          {backToBag}
+          <div style={{ marginTop: 28, color: CO.sub, fontSize: 15, fontWeight: 500 }}>{tx('checkout.head')}</div>
+          <div style={{ fontSize: 36, fontWeight: 600, letterSpacing: '-0.8px', marginTop: 4, ...money }}>{fmtPr(total)}</div>
+          <div style={{ marginTop: 28 }}>{summaryBlock}</div>
         </div>
-      )}
-      <div style={sx('padding:' + (mob ? 26 : 48) + 'px ' + (mob ? 20 : 48) + 'px 80px; max-width:1100px; margin:0 auto; box-sizing:border-box;')}>
-        <div onClick={ctx.preview && ctx.onCart ? () => ctx.onCart() : undefined} style={sx('display:inline-flex; align-items:center; gap:7px; font-family:' + F.b + '; font-size:12.5px; font-weight:700; color:' + c.sub + '; cursor:pointer;')}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m6 6l-6-6 6-6" /></svg>{tx('checkout.backToBag')}
-        </div>
-        <div style={sx(headFont + 'font-size:' + (mob ? 28 : 38) + 'px; line-height:1.08; margin-top:10px;')}>{tx('checkout.head')}</div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: mob ? '1fr' : '1.1fr 0.9fr', gap: mob ? 26 : 44, marginTop: 22, alignItems: 'start' }}>
-          <div style={{ minWidth: 0, maxWidth: mob ? 'none' : 480 }}>
-            <div style={sx('font-family:' + F.b + '; font-size:11px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:' + c.sub + ';')}>{tx('checkout.contact')}</div>
-            <div style={sx(lbl + ' margin-top:14px;')}>{tx('checkout.fullName')} <span style={{ color: '#B03A2E' }}>*</span></div>
-            <div style={{ marginTop: 8 }}><input onClick={(ev) => ev.stopPropagation()} value={form.name} onChange={(ev) => setForm((f) => ({ ...f, name: ev.target.value }))} placeholder={tx('checkout.namePlaceholder')} style={sx(inp)} readOnly={!ctx.preview} /></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div>
-                <div style={sx(lbl)}>{tx('checkout.phone')} <span style={{ color: '#B03A2E' }}>*</span></div>
-                <div style={{ marginTop: 8 }}><input onClick={(ev) => ev.stopPropagation()} type="tel" value={form.phone} onChange={(ev) => setForm((f) => ({ ...f, phone: ev.target.value }))} placeholder="01XXXXXXXXX" style={sx(inp)} readOnly={!ctx.preview} /></div>
-              </div>
-              <div>
-                <div style={sx(lbl)}>{tx('checkout.email')} <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>{tx('checkout.optional')}</span></div>
-                <div style={{ marginTop: 8 }}><input onClick={(ev) => ev.stopPropagation()} type="email" value={form.email} onChange={(ev) => setForm((f) => ({ ...f, email: ev.target.value }))} placeholder="you@email.com" style={sx(inp)} readOnly={!ctx.preview} /></div>
-              </div>
-            </div>
-            <div style={sx(lbl)}>{tx('checkout.address')}</div>
-            <div style={{ marginTop: 8 }}>
-              <textarea
-                onClick={(ev) => ev.stopPropagation()} value={form.address} rows={2}
-                onChange={(ev) => setForm((f) => ({ ...f, address: ev.target.value }))}
-                onBlur={(ev) => handleAddressBlur(ev.target.value)}
-                placeholder={tx('checkout.addressPlaceholder')} style={sx(inp + 'resize:none; line-height:1.5;')} readOnly={!ctx.preview}
-              />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
-              <div>
-                <div style={sx(lbl + ' margin-top:0;')}>{tx('checkout.district')} <span style={{ color: '#B03A2E' }}>*</span></div>
-                <div style={{ marginTop: 8 }}>
-                  <select
-                    value={district} disabled={!ctx.preview}
-                    onChange={(ev) => { ev.stopPropagation(); setDistrict(ev.target.value); setThana(''); setAutoDetected(false); }}
-                    onClick={(ev) => ev.stopPropagation()} style={{ ...selectStyle, color: district ? c.fg : c.sub }}
-                  >
-                    <option value="">{tx('checkout.selectDistrict')}</option>
-                    {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <div style={sx(lbl + ' margin-top:0;')}>{tx('checkout.thana')} <span style={{ color: '#B03A2E' }}>*</span></div>
-                <div style={{ marginTop: 8 }}>
-                  <select
-                    value={thana} disabled={!district || !ctx.preview}
-                    onChange={(ev) => { ev.stopPropagation(); setThana(ev.target.value); }}
-                    onClick={(ev) => ev.stopPropagation()} style={{ ...selectStyle, color: thana ? c.fg : c.sub, opacity: district ? 1 : 0.55 }}
-                  >
-                    <option value="">{tx('checkout.selectThana')}</option>
-                    {getThanas(district).map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-              </div>
-            </div>
-            {autoDetected && district && (
-              <div style={sx('font-family:' + F.b + '; font-size:12px; color:#3E7A45; margin-top:10px; display:flex; align-items:center; gap:6px;')}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                {tx('checkout.autoDetected')}
-              </div>
-            )}
-            {district && (
-              <div style={sx('margin-top:14px; padding:12px 14px; border-radius:' + Math.min(C.rs, 12) + 'px; border:1px solid ' + c.line + '; background:' + c.card + '; display:flex; align-items:center; justify-content:space-between; font-family:' + F.b + '; font-size:13px;')}>
-                <span>{insideDhaka ? tx('checkout.insideDhaka') : tx('checkout.outsideDhaka')}</span>
-                <b style={{ fontVariantNumeric: 'tabular-nums' }}>{freeByAmount ? tx('delivery.free') : fmtPr(dlv)}</b>
-              </div>
-            )}
-            <div style={sx(lbl)}>{tx('checkout.orderNote')} <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>{tx('checkout.optional')}</span></div>
-            <div style={{ marginTop: 8 }}><input onClick={(ev) => ev.stopPropagation()} value={form.note} onChange={(ev) => setForm((f) => ({ ...f, note: ev.target.value }))} placeholder={tx('checkout.notePlaceholder')} style={sx(inp)} readOnly={!ctx.preview} /></div>
-
-            <div style={sx('font-family:' + F.b + '; font-size:11px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:' + c.sub + '; margin-top:26px; margin-bottom:10px;')}>{tx('checkout.payment')}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {hasCod && (
-                <div onClick={ctx.preview ? (ev) => { ev.stopPropagation(); setPay('cod'); } : undefined} style={sx('display:flex; align-items:center; gap:11px; padding:12px 14px; border-radius:' + Math.min(C.rs, 12) + 'px; border:1.5px solid ' + (payGroup === 'cod' ? c.fg : c.line) + '; background:' + c.card + '; cursor:pointer;')}>
-                  <div style={sx('width:17px; height:17px; border-radius:99px; border:1.5px solid ' + (payGroup === 'cod' ? c.fg : c.line) + '; display:flex; align-items:center; justify-content:center; flex-shrink:0;')}>
-                    {payGroup === 'cod' && <div style={sx('width:9px; height:9px; border-radius:99px; background:' + c.fg + ';')} />}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={sx('font-family:' + F.b + '; font-size:13px; font-weight:700;')}>{payLbl(tx, 'cod').n}</div>
-                    <div style={sx('font-family:' + F.b + '; font-size:11px; color:' + c.sub + '; margin-top:1px;')}>{payLbl(tx, 'cod').d}</div>
-                  </div>
-                  <img src="/payments/cash.svg" alt={tx('checkout.cashAlt')} style={{ height: 22, width: 'auto', flexShrink: 0 }} />
-                </div>
-              )}
-              {hasOnline && (
-                <div style={sx('border-radius:' + Math.min(C.rs, 12) + 'px; border:1.5px solid ' + (payGroup === 'online' ? c.fg : c.line) + '; background:' + c.card + '; overflow:hidden;')}>
-                  <div onClick={ctx.preview ? (ev) => { ev.stopPropagation(); selectOnline(); } : undefined} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '12px 14px', cursor: 'pointer' }}>
-                    <div style={sx('width:17px; height:17px; border-radius:99px; border:1.5px solid ' + (payGroup === 'online' ? c.fg : c.line) + '; display:flex; align-items:center; justify-content:center; flex-shrink:0;')}>
-                      {payGroup === 'online' && <div style={sx('width:9px; height:9px; border-radius:99px; background:' + c.fg + ';')} />}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={sx('font-family:' + F.b + '; font-size:13px; font-weight:700;')}>{tx('checkout.payOnline')}</div>
-                      <div style={sx('font-family:' + F.b + '; font-size:11px; color:' + c.sub + '; margin-top:1px;')}>{tx('checkout.payOnlineSub')}</div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', maxWidth: 150, justifyContent: 'flex-end' }}>
-                      {onlineMethods.includes('bkash') && <img src="/payments/bkash.png" alt="bKash" style={{ height: 20, width: 'auto' }} />}
-                      {onlineMethods.includes('nagad') && <img src="/payments/nagad.svg" alt="Nagad" style={{ height: 20, width: 'auto' }} />}
-                    </div>
-                  </div>
-                  {payGroup === 'online' && onlineMethods.length > 1 && (
-                    <div onClick={(ev) => ev.stopPropagation()} style={sx('display:flex; gap:8px; padding:0 14px 12px 42px;')}>
-                      {onlineMethods.map((k) => (
-                        <div key={k} onClick={ctx.preview ? () => setPay(k) : undefined} style={sx('display:flex; align-items:center; gap:6px; padding:6px 12px; border-radius:8px; border:1.5px solid ' + (payK === k ? c.fg : c.line) + '; font-family:' + F.b + '; font-size:11.5px; font-weight:700; cursor:pointer;' + (payK === k ? ' background:' + c.fg + '; color:' + c.bg + ';' : ''))}>
-                          <img src={'/payments/' + (k === 'bkash' ? 'bkash.png' : 'nagad.svg')} alt="" style={{ height: 14, width: 'auto', borderRadius: 3, background: '#fff', padding: 1 }} />
-                          {payLbl(tx, k).n}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-            {cs.trust !== false && (
-              <div style={sx('margin-top:18px; display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center;')}>
-                {['ssl', 'exchange'].map((t) => (
-                  <div key={t} style={sx('display:flex; align-items:center; gap:7px; font-family:' + F.b + '; font-size:12px; font-weight:600; color:' + c.sub + ';')}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={P.accent} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M20 6L9 17l-5-5" /></svg>{tx('checkout.trust.' + t)}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {err && <div style={sx('margin-top:16px; padding:10px 12px; border-radius:10px; background:rgba(176,58,46,0.1); color:#B03A2E; font-family:' + F.b + '; font-size:12px; line-height:1.5;')}>{err}</div>}
-            <div onClick={submit} style={sx('margin-top:16px; display:flex; align-items:center; justify-content:center; gap:9px; padding:15px 20px; border-radius:' + C.btn + '; background:' + B.bg + '; color:' + B.fg + '; font-family:' + F.b + '; font-weight:800; font-size:14px; cursor:pointer;' + (busy ? ' opacity:0.6; pointer-events:none;' : ''))}>
-              {busy && <div style={{ width: 14, height: 14, borderRadius: 99, border: '2px solid rgba(255,255,255,0.35)', borderTopColor: 'currentColor', animation: 'spin .7s linear infinite' }} />}
-              {busy ? tx('checkout.placing') : tx('checkout.place', { total: fmtPr(total) })}
-            </div>
-            <div style={sx('margin-top:12px; display:flex; align-items:center; justify-content:center; gap:8px; font-family:' + F.b + '; font-size:11.5px; color:' + c.sub + '; text-align:center;')}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3 19.5 19.5 0 01-6-6 19.8 19.8 0 01-3-8.7A2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 2 .7 2.8a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.5 2.8.7a2 2 0 011.8 2z" /></svg>
-              <Editable secId="__sys:checkout" k="note" value={cs.note} style={''} preview={ctx.preview} tag="span" />
-            </div>
-          </div>
-
-          {!mob && (
-            <div style={sx('padding:20px 20px 18px; border-radius:' + C.r + 'px; background:' + c.card + '; border:1px solid ' + c.line + ';' + (ctx.shCard || ''))}>
-              {summaryBlock}
-            </div>
-          )}
-        </div>
+      </div>
+      <div style={{ flex: 1, background: CO.bg, borderLeft: '1px solid #e6e8ec', padding: '44px 56px 56px' }}>
+        <div style={{ width: '100%', maxWidth: 420 }}>{form_}</div>
       </div>
     </div>
   );

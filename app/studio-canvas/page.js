@@ -13,7 +13,7 @@ export default function StudioCanvasPage() {
     <>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link
-        href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Instrument+Serif&family=Archivo:wght@500;600;700;800;900&family=Cormorant+Garamond:wght@500;600;700&family=Karla:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Instrument+Serif&family=Archivo:wght@500;600;700;800;900&family=Cormorant+Garamond:wght@500;600;700&family=Karla:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Fraunces:wght@500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap"
         rel="stylesheet"
       />
       <style>{`

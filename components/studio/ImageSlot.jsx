@@ -282,7 +282,10 @@ export default function ImageSlot({ slotId, assets, placeholder = '', fit = 'cov
       onPointerDown={onPointerDown}
       style={{
         position: 'absolute', inset: 0, overflow: 'hidden',
-        cursor: cropping ? 'grab' : preview ? 'default' : 'pointer',
+        // On the live site the photo takes its card's cursor: a pointer on a
+        // product card, tile or linked banner, the plain arrow elsewhere
+        // (owner, 2026-12-15: no pointer over product photos).
+        cursor: cropping ? 'grab' : preview ? 'inherit' : 'pointer',
         ...(cropping ? { touchAction: 'none' } : {}),
       }}
       title={preview || cropping || !src ? undefined : tx('Double-click to crop')}

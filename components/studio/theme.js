@@ -16,6 +16,13 @@ export const FON = {
   editorial: { name: 'Editorial', sub: 'Instrument Serif · Hanken', h: "'Instrument Serif',serif", b: "'Hanken Grotesk',sans-serif", hw: 400, ls: '-0.015em' },
   bold: { name: 'Statement', sub: 'Archivo', h: "'Archivo',sans-serif", b: "'Archivo',sans-serif", hw: 800, ls: '-0.04em' },
   boutique: { name: 'Boutique', sub: 'Cormorant · Karla', h: "'Cormorant Garamond',serif", b: "'Karla',sans-serif", hw: 600, ls: '-0.005em' },
+  // Fresh, clean pairings (owner, 2026-12-15). None of these faces carries
+  // Bangla, so Hind Siliguri (Poppins' own foundry) draws any Bangla in them.
+  friendly: { name: 'Friendly', sub: 'Poppins', h: "'Poppins','Hind Siliguri',sans-serif", b: "'Poppins','Hind Siliguri',sans-serif", hw: 600, ls: '-0.025em' },
+  modern: { name: 'Modern', sub: 'Plus Jakarta Sans', h: "'Plus Jakarta Sans','Hind Siliguri',sans-serif", b: "'Plus Jakarta Sans','Hind Siliguri',sans-serif", hw: 700, ls: '-0.03em' },
+  soft: { name: 'Soft', sub: 'Outfit · DM Sans', h: "'Outfit','Hind Siliguri',sans-serif", b: "'DM Sans','Hind Siliguri',sans-serif", hw: 600, ls: '-0.02em' },
+  crisp: { name: 'Crisp', sub: 'Manrope', h: "'Manrope','Hind Siliguri',sans-serif", b: "'Manrope','Hind Siliguri',sans-serif", hw: 800, ls: '-0.035em' },
+  fresh: { name: 'Fresh Serif', sub: 'Fraunces · DM Sans', h: "'Fraunces','Hind Siliguri',serif", b: "'DM Sans','Hind Siliguri',sans-serif", hw: 600, ls: '-0.02em' },
   banglam: { name: 'Bangla Modern', sub: 'Noto Sans Bengali', h: "'Noto Sans Bengali','Hanken Grotesk',sans-serif", b: "'Noto Sans Bengali','Hanken Grotesk',sans-serif", hw: 700, ls: '-0.01em', g: 'অ', bn: true },
   banglas: { name: 'Bangla Heritage', sub: 'Noto Serif Bengali · Noto Sans', h: "'Noto Serif Bengali',serif", b: "'Noto Sans Bengali','Hanken Grotesk',sans-serif", hw: 600, ls: '0em', g: 'অ', bn: true },
 };
