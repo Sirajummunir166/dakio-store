@@ -369,7 +369,7 @@ export default function StudioCanvas() {
   // Every header link, as on the live store (SST-57).
   // Category links carry their subcategories (menuTree.js), as on the live store.
   const navItems = headerMenuTree(doc.menus.header || [], cat.collections);
-  // Checkout has no site header, as on the live site (PublicSite): its logo sits inside it.
+  // Checkout has no site header and no footer, as on the live site (PublicSite): its logo sits inside it.
   const bareHeader = sysKind === 'checkout';
   // The header's mode (W0) — the same parts the public site renders. In edit
   // mode a click opens the Menus panel; in preview it follows the link.
@@ -608,7 +608,7 @@ export default function StudioCanvas() {
         )}
 
         {sections.map((sec, i) => renderSection(sec, i, sections.length - 1, false))}
-        {!fn && doc.footer && renderSection(doc.footer, sections.length, sections.length, 'footer')}
+        {!fn && !bareHeader && doc.footer && renderSection(doc.footer, sections.length, sections.length, 'footer')}
 
         {/* Funnel sticky order bar — price + Order now pinned while scrolling */}
         {fn && fn.bar !== false && (() => {
