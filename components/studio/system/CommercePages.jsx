@@ -393,7 +393,9 @@ export function CheckoutPage({ ctx, sys, edit, brand }) {
       <style>{'@keyframes dkco-spin{to{transform:rotate(360deg)}}@keyframes dkco-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}.dkco input::placeholder,.dkco textarea::placeholder{color:#9aa1ab}.dkco input:focus,.dkco textarea:focus{border-color:#1a1f36!important;box-shadow:0 0 0 3px rgba(26,31,54,.12)!important}.dkco select:focus{outline:2px solid rgba(26,31,54,.25);outline-offset:-2px}.dkco-back:hover{background:#eef0f3}@keyframes dkco-shimmer{0%{background-position:-480px 0}100%{background-position:480px 0}}@keyframes dkco-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.dkco-sk{background:#eceef2 linear-gradient(90deg,#eceef2 0,#f6f7f9 40%,#eceef2 80%) no-repeat;background-size:480px 100%;animation:dkco-shimmer 1.3s ease-in-out infinite;border-radius:7px}.dkco-in{animation:dkco-in .32s ease-out both}@media (prefers-reduced-motion:reduce){.dkco-sk{animation:none}.dkco-in{animation:none}}'}</style>
     </>
   );
-  const page = { fontFamily: CO.font, color: CO.ink, background: CO.bg, WebkitFontSmoothing: 'antialiased' };
+  // At least the screen's height: with no site header or footer, a short
+  // state (an empty bag) must not leave the theme's colour showing below it.
+  const page = { fontFamily: CO.font, color: CO.ink, background: CO.bg, WebkitFontSmoothing: 'antialiased', minHeight: '100vh', boxSizing: 'border-box' };
   const nItems = bag.reduce((n, l) => n + l.qty, 0);
 
   const summaryBlock = (
