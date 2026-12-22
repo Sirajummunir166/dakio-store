@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { createDispatcher } from '../../lib/tracking/dispatcher'
 import { createMetaAdapter } from '../../lib/tracking/adapters/meta'
-import { captureAttribution } from '../../lib/tracking/attribution'
+import { captureAttribution, sessionLanding, visitFrom } from '../../lib/tracking/attribution'
 import { buildTracking, browserTrackingEnv } from '../../lib/tracking/context'
 import { contactEventFor } from '../../lib/tracking/events'
 import { isExcludedLocation } from '../../lib/tracking/url'
@@ -53,10 +53,14 @@ function visitorSessionId() {
 
 function pingVisitor(slug, sessionId) {
   if (!sessionId) return
+  let from = {}
+  try {
+    from = visitFrom({ landing: sessionLanding(slug, window.sessionStorage), referrer: document.referrer, host: window.location.host })
+  } catch { /* storage blocked: the visit counts, where it came from is not known */ }
   fetch(`${API}/visitors/ping`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ slug, sessionId, page: window.location.pathname }),
+    body: JSON.stringify({ slug, sessionId, page: window.location.pathname, from }),
   }).catch(() => {})
 }
 
