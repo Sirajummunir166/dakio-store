@@ -8,6 +8,32 @@ import { pickFeat } from '../catalog';
 // Featured products — grid or horizontally scrolling row of live catalog cards.
 // The list comes from pickFeat (by-rule or hand-picked); deleted/hidden picks
 // render as dashed placeholders in the editor and are filtered on public pages.
+// Where a card goes when tapped: the product's own choice (hand-picked grids,
+// `linkOf[id]`: 'prod' | 'cat' | 'sub' | 'col:<id>'), else the section's "A card
+// opens": its product (the default), the product's main category, its own
+// subcategory, or one category the merchant picked. A missing category falls
+// back to the product.
+function cardLinkFor(p, pr, cat) {
+  const cols = cat?.collections || [];
+  // Only a hand-picked grid: switched back to By rule, every card follows the grid again.
+  const mine = p.src === 'manual' && p.linkOf && typeof p.linkOf[pr.id] === 'string' ? p.linkOf[pr.id] : '';
+  const mode = mine.startsWith('col:') ? 'pick' : (mine || p.cardLink || 'prod');
+  const pickId = mine.startsWith('col:') ? mine.slice(4) : p.cardCol;
+  if (mode === 'pick' && pickId && cols.some((c) => c.id === pickId)) return { t: 'col', ref: pickId };
+  const own = cols.find((c) => c.id === pr.col);
+  if (mode === 'sub' && own) return { t: 'col', ref: own.id };
+  if (mode === 'cat' && own) {
+    let top = own;
+    for (let i = 0; i < 20 && top.pid; i++) {
+      const up = cols.find((c) => c.id === top.pid);
+      if (!up) break;
+      top = up;
+    }
+    return { t: 'col', ref: top.id };
+  }
+  return { t: 'prod', ref: pr.id };
+}
+
 export default function Feat({ sec, ctx }) {
   const { F, mob, preview, cat, isPublic } = ctx;
   const p = sec.props;
@@ -50,7 +76,7 @@ export default function Feat({ sec, ctx }) {
             showPrice={showPrice}
             onClick={(p2) => {
               if (ctx.trackSelect) ctx.trackSelect(listInfo, p2, real.indexOf(p2));
-              if (ctx.onLink) ctx.onLink({ t: 'prod', ref: p2.id });
+              if (ctx.onLink) ctx.onLink(cardLinkFor(p, p2, cat));
             }}
           />
         ))}
